@@ -1,6 +1,7 @@
 package grupotp.medcall.common.clinic
 
 import grupotp.medcall.common.account.Phone
+import grupotp.medcall.common.pretriage.RiskLevel
 import grupotp.medcall.common.scheduling.AppointmentStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -13,6 +14,9 @@ import kotlin.time.Instant
  * @property date clinic date; [time] clinic wall-clock time.
  * @property pendingSince when it is still pending, when the patient booked it.
  * @property attendanceUndoUntil while the attendance mark can still be undone.
+ * @property riskLevel level of the pre-analysis (the clinic's once reviewed), when the attached
+ * pre-triage has one.
+ * @property riskReviewed true once someone of the clinic confirmed or corrected [riskLevel].
  */
 @Serializable
 data class ClinicAppointment(
@@ -33,5 +37,7 @@ data class ClinicAppointment(
     val declineReason: String = "",
     val hasPreTriage: Boolean = false,
     val attendanceUndoUntil: Instant? = null,
+    val riskLevel: RiskLevel? = null,
+    val riskReviewed: Boolean = false,
 )
 

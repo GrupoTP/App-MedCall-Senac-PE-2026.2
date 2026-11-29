@@ -4,6 +4,10 @@ import grupotp.medcall.common.api.ErrorCode
 import grupotp.medcall.common.clinic.AttendanceRequest
 import grupotp.medcall.common.clinic.DeclineRequest
 import grupotp.medcall.common.clinic.RescheduleRequest
+import grupotp.medcall.common.clinic.RiskReviewRequest
+import grupotp.medcall.server.repository.PreAnalysisRepository
+import java.time.Clock
+import kotlin.time.toKotlinInstant
 import grupotp.medcall.common.clinic.EventOrigin
 import grupotp.medcall.common.scheduling.AppointmentStatus
 import grupotp.medcall.common.staff.CreateStaffUserRequest
@@ -93,6 +97,8 @@ fun Application.configureClinicPortalController() {
     val kpis by inject<KpiService>()
     val staffService by inject<StaffService>()
     val audit by inject<AuditRepository>()
+    val preAnalyses by inject<PreAnalysisRepository>()
+    val clock by inject<Clock>()
 
     routing {
         staffRoute("/api/v1/clinic", CLINIC_ROLES) {
@@ -101,6 +107,20 @@ fun Application.configureClinicPortalController() {
                 if (catalog == null) call.respondError(HttpStatusCode.NotFound, ErrorCode.CLINIC_NOT_FOUND) else call.respond(catalog)
             }
             agendaRoutes(agenda)
+            // The clinic confirms the level the pre-analysis suggested, or corrects it. The answer
+            // is the updated pre-analysis.
+            post("/appointments/{id}/risk-review") {
+                val clinicId = call.staffClinicId
+                val id = call.idParameter() ?: return@post call.respondError(HttpStatusCode.NotFound, ErrorCode.APPOINTMENT_NOT_FOUND)
+                val level = call.receive<RiskReviewRequest>().level
+                val reviewed = preAnalyses.review(clinicId, id, level, call.staff.staffId, clock.instant().toKotlinInstant())
+                val assessment = if (reviewed) agenda.detail(clinicId, id)?.riskAssessment else null
+                if (assessment == null) {
+                    call.respondError(HttpStatusCode.NotFound, ErrorCode.RISK_ASSESSMENT_NOT_FOUND)
+                } else {
+                    call.respond(assessment)
+                }
+            }
         }
         staffRoute("/api/v1/clinic", CLINIC_ADMIN) {
             get("/kpis") {

@@ -4,7 +4,11 @@ import grupotp.medcall.common.api.ErrorCode
 import grupotp.medcall.common.pretriage.PendingPreTriage
 import grupotp.medcall.common.pretriage.PreTriageForm
 import grupotp.medcall.common.scheduling.AppointmentStatus
+import grupotp.medcall.server.preanalysis.PreAnalysisOutcome
+import grupotp.medcall.server.preanalysis.PreAnalyzer
+import grupotp.medcall.server.repository.PreAnalysisRepository
 import grupotp.medcall.server.repository.PreTriageRepository
+import kotlinx.coroutines.CancellationException
 import grupotp.medcall.server.repository.SchedulingRepository
 import grupotp.medcall.server.repository.UserRepository
 import grupotp.medcall.server.service.result.PreTriageResult
@@ -17,12 +21,18 @@ import kotlin.time.toKotlinInstant
 /**
  * Pre-triage rules. The personal data typed here belongs to the pre-triage only: the profile
  * is never written from it.
+ *
+ * Each stored pre-triage goes to the pre-analysis ([PreAnalyzer]) before the answer. Its specialty
+ * suggestions come back to the patient; its risk level stays with the clinic. When the model is
+ * off, slow or fails, the pre-triage is stored and answered the same way, with no suggestion.
  */
 class PreTriageService(
     private val preTriages: PreTriageRepository,
     private val users: UserRepository,
     private val appointments: SchedulingRepository,
     private val clock: Clock,
+    private val analyzer: PreAnalyzer,
+    private val analyses: PreAnalysisRepository,
 ) {
     /**
      * Form to start from. Personal data comes from the current profile; the birth date, the
@@ -55,23 +65,35 @@ class PreTriageService(
         )
     }
 
-    fun submit(patientId: Int, form: PreTriageForm): PreTriageResult {
+    suspend fun submit(patientId: Int, form: PreTriageForm): PreTriageResult {
         val clean = form.trimmed()
         validate(clean)?.let { return PreTriageResult.Rejected(it) }
         val created = preTriages.insert(patientId = patientId, form = clean, createdAt = clock.instant().toKotlinInstant())
-        return PreTriageResult.Created(created)
+        val outcome = try {
+            analyzer.analyse(clean, appointments.specialties(), LocalDate.now(clock).toKotlinLocalDate())
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // The pre-analysis is optional: no failure of it may lose the pre-triage.
+            PreAnalysisOutcome.Failed(error.javaClass.simpleName, 0)
+        }
+        runCatching { analyses.save(created.id, outcome, clock.instant().toKotlinInstant()) }
+        val suggestions = (outcome as? PreAnalysisOutcome.Done)?.suggestions.orEmpty()
+        return PreTriageResult.Created(created.copy(suggestions = suggestions))
     }
 
     /**
      * The latest pre-triage, if the next booking may attach it: it is not attached yet, or the
-     * appointment it was attached to has been cancelled.
+     * appointment it was attached to has been cancelled. Carries its specialty suggestions, which
+     * the booking uses to start on the specialty the pre-analysis ranked first.
      */
     fun pending(patientId: Int): PendingPreTriage {
         val latest = preTriages.latestOf(patientId) ?: return PendingPreTriage()
-        val appointmentId = latest.appointmentId ?: return PendingPreTriage(latest)
+        val withSuggestions = latest.copy(suggestions = analyses.suggestionsOf(listOf(latest.id))[latest.id].orEmpty())
+        val appointmentId = latest.appointmentId ?: return PendingPreTriage(withSuggestions)
         val status = appointments.findAppointment(appointmentId)?.status
         return if (status == null || status == AppointmentStatus.Cancelled) {
-            PendingPreTriage(latest.copy(appointmentId = null))
+            PendingPreTriage(withSuggestions.copy(appointmentId = null))
         } else {
             PendingPreTriage()
         }

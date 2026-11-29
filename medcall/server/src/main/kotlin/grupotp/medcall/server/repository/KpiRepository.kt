@@ -16,8 +16,14 @@ import grupotp.medcall.server.database.table.WebhookDeliveriesTable
 import grupotp.medcall.server.database.table.WebhooksTable
 import grupotp.medcall.server.database.wireName
 import grupotp.medcall.server.database.wireValue
+import grupotp.medcall.common.pretriage.RiskLevel
+import grupotp.medcall.common.pretriage.SpecialtySuggestion
+import grupotp.medcall.server.database.table.PreAnalysesTable
 import kotlinx.datetime.LocalDate
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
@@ -77,6 +83,13 @@ class KpiRepository(
                 )
             }
         events.values.forEach { list -> list.sortBy { it.occurredAt } }
+        // Latest pre-triage of each appointment wins, as in the clinic's detail.
+        val preAnalyses = mutableMapOf<Int, PreAnalysisFact>()
+        PreAnalysesTable.innerJoin(PreTriagesTable).innerJoin(AppointmentsTable).innerJoin(ProfessionalsTable)
+            .select(PRE_ANALYSIS_COLUMNS + PreTriagesTable.appointment + PreTriagesTable.id)
+            .where { (ProfessionalsTable.clinic inList ids) and inPeriod }
+            .orderBy(PreTriagesTable.id to SortOrder.ASC)
+            .forEach { row -> row[PreTriagesTable.appointment]?.value?.let { preAnalyses[it] = row.toPreAnalysisFact() } }
         val appointments = rows.map { row ->
             val id = row[AppointmentsTable.id].value
             AppointmentFact(
@@ -90,9 +103,62 @@ class KpiRepository(
                 status = storedStatus(row[AppointmentsTable.status]),
                 createdAt = row[AppointmentsTable.createdAt],
                 hasPreTriage = id in withPreTriage,
+                preAnalysis = preAnalyses[id],
             )
         }
         KpiFacts(clinics, professionals, appointments, events)
+    }
+
+    /**
+     * Every pre-analysis attempt made in [range], booked or not, with the clinic and specialty of
+     * the appointment it went with. With [clinicIds], only those booked in these clinics.
+     */
+    fun preAnalyses(range: ClosedRange<Instant>, clinicIds: Collection<Int>?): List<PreAnalysisFact> = transaction(database) {
+        PreAnalysesTable.innerJoin(PreTriagesTable)
+            .join(AppointmentsTable, JoinType.LEFT, PreTriagesTable.appointment, AppointmentsTable.id)
+            .join(ProfessionalsTable, JoinType.LEFT, AppointmentsTable.professional, ProfessionalsTable.id)
+            .select(PRE_ANALYSIS_COLUMNS + ProfessionalsTable.clinic + ProfessionalsTable.specialty)
+            .where { PreAnalysesTable.createdAt.between(range.start, range.endInclusive) }
+            .map { row ->
+                row.toPreAnalysisFact().copy(
+                    clinicId = row.getOrNull(ProfessionalsTable.clinic)?.value,
+                    bookedSpecialtyId = row.getOrNull(ProfessionalsTable.specialty)?.value,
+                )
+            }
+            .filter { clinicIds == null || it.clinicId in clinicIds }
+    }
+
+    /** Pre-triages sent in [range]; with [clinicIds], only those booked in these clinics. */
+    fun preTriageCount(range: ClosedRange<Instant>, clinicIds: Collection<Int>?): Int = transaction(database) {
+        val inRange = PreTriagesTable.createdAt.between(range.start, range.endInclusive)
+        if (clinicIds == null) {
+            PreTriagesTable.selectAll().where { inRange }.count().toInt()
+        } else {
+            PreTriagesTable.innerJoin(AppointmentsTable).innerJoin(ProfessionalsTable)
+                .select(PreTriagesTable.id)
+                .where { inRange and (ProfessionalsTable.clinic inList clinicIds) }
+                .count().toInt()
+        }
+    }
+
+    private fun ResultRow.toPreAnalysisFact(): PreAnalysisFact = PreAnalysisFact(
+        createdAt = this[PreAnalysesTable.createdAt],
+        done = this[PreAnalysesTable.status] == PreAnalysesTable.DONE,
+        latencyMillis = this[PreAnalysesTable.latencyMillis],
+        suggestions = preAnalysisJson.decodeFromString<List<SpecialtySuggestion>>(this[PreAnalysesTable.suggestions]),
+        level = this[PreAnalysesTable.riskLevel]?.let { wireValue<RiskLevel>(it) },
+        reviewedLevel = this[PreAnalysesTable.reviewedLevel]?.let { wireValue<RiskLevel>(it) },
+    )
+
+    private companion object {
+        val PRE_ANALYSIS_COLUMNS = listOf(
+            PreAnalysesTable.createdAt,
+            PreAnalysesTable.status,
+            PreAnalysesTable.latencyMillis,
+            PreAnalysesTable.suggestions,
+            PreAnalysesTable.riskLevel,
+            PreAnalysesTable.reviewedLevel,
+        )
     }
 
     /** Patient sign-ups in [range], without accounts waiting for deletion. */

@@ -155,7 +155,7 @@ class ClinicAgendaRepository(
             .limit(1)
             .singleOrNull()
             ?.let { json.decodeFromString<PreTriageForm>(it[PreTriagesTable.form]) }
-        ClinicAppointmentDetail(appointment, history, form)
+        ClinicAppointmentDetail(appointment, history, form, if (form != null) riskAssessmentOf(id) else null)
     }
 
     /**
@@ -221,6 +221,7 @@ class ClinicAgendaRepository(
                 .where { (PreTriagesTable.appointment inList chunk) and PreTriagesTable.appointment.isNotNull() }
                 .forEach { row -> row[PreTriagesTable.appointment]?.value?.let(withPreTriage::add) }
         }
+        val risks = riskLevelsOf(ids)
         return rows.map { row ->
             val id = row[AppointmentsTable.id].value
             val status = storedStatus(row[AppointmentsTable.status])
@@ -247,6 +248,8 @@ class ClinicAgendaRepository(
                 } else {
                     null
                 },
+                riskLevel = risks[id]?.first,
+                riskReviewed = risks[id]?.second ?: false,
             )
         }
     }

@@ -25,6 +25,7 @@ Card: [SPM-82](https://grupotp.youtrack.cloud/issue/SPM-82) · Marco: [SPM-77](h
 | ✅ | A fonte já existia no banco |
 | 🟡 | Vem dos eventos de agendamento (`appointment_events`, [SPM-83](https://grupotp.youtrack.cloud/issue/SPM-83)), já implementados |
 | 🔴 | Precisa de uma fonte nova, fora do escopo atual |
+| 🤖 | Vem da pré-análise do modelo Jev (`pre_analyses`), uma linha por tentativa |
 
 Onde está o código: `server/.../service/KpiService.kt` (fórmulas, cada uma comentada com o código daqui) e `server/.../repository/KpiRepository.kt` (leitura dos dados). As telas: Portal da Clínica › Indicadores e Painel MedCall › Visão geral.
 
@@ -43,6 +44,10 @@ Onde está o código: `server/.../service/KpiService.kt` (fórmulas, cada uma co
 | C07 | Taxa de faltas (no-show) | consulta | 🟡 | **MVP** |
 | C08 | Antecedência do agendamento (mediana) | agendamento | ✅ | Na API, fora da tela |
 | C09 | Mapa de pico (dia da semana × hora) | consulta | ✅ | **MVP** |
+| C10 | Agendamentos com pré-análise | agendamento | 🤖 | **MVP** |
+| C11 | Classificação de risco dos agendamentos | agendamento | 🤖 | **MVP** |
+| C12 | Concordância da clínica com o risco sugerido | agendamento | 🤖 | **MVP** |
+| C13 | Aderência à especialidade sugerida | agendamento | 🤖 | **MVP** |
 
 ### Painel MedCall (público: equipe interna)
 
@@ -58,6 +63,10 @@ Onde está o código: `server/.../service/KpiService.kt` (fórmulas, cada uma co
 | M08 | Saúde das integrações (webhooks) | entrega | ✅ `webhook_deliveries` | **MVP** |
 | M09 | Pacientes ativos (semana/mês) | atividade | 🔴 | Futuro |
 | M10 | Conversão do fluxo de agendamento | sessão do app | 🔴 | Futuro |
+| M11 | Disponibilidade da pré-análise | pré-triagem | 🤖 | **MVP** |
+| M12 | Demanda sugerida por especialidade | pré-triagem | 🤖 | **MVP** |
+| M13 | Sugestões que não viraram agendamento | pré-triagem | 🤖 | **MVP** |
+| M14 | Classificação de risco da plataforma | pré-triagem | 🤖 | **MVP** |
 
 ---
 
@@ -208,6 +217,68 @@ Onde está o código: `server/.../service/KpiService.kt` (fórmulas, cada uma co
 - **M08 Saúde das integrações:** `entregas com 2xx ÷ entregas criadas no período` e quantas foram para a fila de mortas ([SPM-98](https://grupotp.youtrack.cloud/issue/SPM-98)).
 - **M09 Pacientes ativos (semana/mês):** precisa de uma tabela de atividade diária (`user_id`, `dia`). A tabela `sessions` não serve: a linha é apagada no logout e depois de `SESSION_IDLE_DAYS` sem uso, e guarda só o último acesso. `users.last_login_at` também guarda só o último login.
 - **M10 Conversão do fluxo de agendamento:** quem abriu o fluxo × quem confirmou; precisa de telemetria no app.
+
+---
+
+## Fichas da pré-análise com IA (modelo Jev)
+
+Cada pré-triagem enviada vai para o modelo de decisão Jev (TypeSafe AI), pelo proxy LiteLLM. Ele responde duas perguntas, cada uma com a probabilidade de todas as opções: a especialidade mais indicada e o nível da classificação de risco de referência (cores do Protocolo de Manchester). O paciente vê só as especialidades; o nível fica com a clínica, que pode confirmar ou corrigir. A tabela `pre_analyses` guarda uma linha por tentativa, inclusive as que falharam. Com `JEV_BASE_URL` vazia nada é chamado e nada é gravado.
+
+Data de referência: no Portal da Clínica, a data do agendamento (como C01); no Painel MedCall, a data da pré-análise, com ou sem agendamento. O "nível final" é o da clínica quando ela revisou e o do modelo antes disso.
+
+### C10 · Agendamentos com pré-análise
+
+- **Fórmula:** `agendamentos com pré-triagem cuja pré-análise terminou ÷ agendamentos com pré-triagem`, agendados no período.
+- **Fonte:** 🤖 `pre_analyses` (status `done`), `pre_triages`, `appointments`.
+- **Decisão:** a clínica pode contar com a pré-análise na preparação do atendimento?
+- **Limite:** cai quando o modelo esteve desligado ou fora do ar; ver M11.
+
+### C11 · Classificação de risco dos agendamentos
+
+- **Fórmula:** `count(agendamentos)` por nível final, entre os que têm pré-análise.
+- **Fonte:** 🤖 `pre_analyses.risk_level` e `reviewed_level`.
+- **Decisão:** quanto da agenda chega com sinal de urgência; se faz sentido reservar horários de encaixe.
+- **Limite:** é uma sugestão a partir do que o paciente escreveu, não uma classificação feita por profissional. As normas (Ministério da Saúde, 2009; Resolução CFM 2.079/2014) pedem acolhimento com classificação de risco feita por enfermeiro ou médico.
+
+### C12 · Concordância da clínica com o risco sugerido
+
+- **Fórmula:** `revisões em que a clínica manteve o nível do modelo ÷ revisões`. Junto, a cobertura da revisão: `pré-análises revisadas ÷ pré-análises`.
+- **Fonte:** 🤖 `pre_analyses.reviewed_level`, gravado por `POST /api/v1/clinic/appointments/{id}/risk-review`.
+- **Decisão:** a sugestão está ajudando o profissional? Concordância baixa pede revisar os critérios das perguntas enviadas ao modelo.
+- **Limite:** só mede o que a clínica revisou; com pouca revisão o número fica instável.
+
+### C13 · Aderência à especialidade sugerida
+
+- **Fórmula:** `agendamentos na especialidade que o modelo pôs em primeiro ÷ agendamentos com pré-análise`. O mesmo bloco mostra a confiança média (média da probabilidade da primeira sugestão) e, por especialidade, quantas vezes ela foi a primeira, a demanda esperada (soma das probabilidades) e quantos agendaram nela.
+- **Fonte:** 🤖 `pre_analyses.suggestions`, `appointments`.
+- **Decisão:** a ponte entre pré-triagem e agendamento está funcionando? Que especialidades os pacientes procuram pela queixa?
+- **Limite:** o paciente pode ter bons motivos para escolher outra especialidade (vaga, profissional conhecido).
+
+### M11 · Disponibilidade da pré-análise
+
+- **Fórmula:** `pré-análises com status done ÷ pré-análises tentadas`, no período, com a mediana do tempo de resposta (`latency_ms`).
+- **Fonte:** 🤖 `pre_analyses.status`, `latency_ms`.
+- **Decisão:** o modelo está respondendo a tempo? Se cair, conferir o LiteLLM, a chave (`JEV_API_KEY`) e o modelo (`JEV_MODEL`).
+- **Limite:** não conta pré-triagens enviadas com o modelo desligado.
+
+### M12 · Demanda sugerida por especialidade
+
+- **Fórmula:** por especialidade, `count(pré-análises em que foi a primeira sugestão)` e `soma das probabilidades em todas as pré-análises`.
+- **Fonte:** 🤖 `pre_analyses.suggestions`.
+- **Decisão:** em que especialidades buscar novas clínicas parceiras.
+- **Limite:** mede o que os pacientes relatam no app, não a demanda da cidade.
+
+### M13 · Sugestões que não viraram agendamento
+
+- **Fórmula:** por especialidade, `count(pré-análises com ela em primeiro e pré-triagem sem agendamento)`.
+- **Fonte:** 🤖 `pre_analyses`, `pre_triages.appointment_id` vazio.
+- **Decisão:** demanda que a rede ainda não atende. Muitos casos numa especialidade indicam falta de vaga ou de clínica dessa área.
+- **Limite:** inclui quem só ainda não marcou; leia em períodos de pelo menos 30 dias.
+
+### M14 · Classificação de risco da plataforma
+
+- **Fórmula:** como C11, sobre todas as pré-análises do período.
+- **Fonte e limite:** os de C11. Grupos com menos de 5 casos aparecem como `< 5`.
 
 ---
 

@@ -35,5 +35,6 @@ data class PlatformDashboard(
     val integrationModes: List<IntegrationModeCount>,
     val webhookDeliveries: Rate,
     val deadLetters: Int,
+    val preAnalysis: PreAnalysisKpis = PreAnalysisKpis(),
 )
 

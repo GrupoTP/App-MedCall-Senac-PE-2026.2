@@ -35,5 +35,6 @@ data class ClinicDashboard(
     val peak: List<PeakCell>,
     val professionals: List<ProfessionalKpi>,
     val specialties: List<SpecialtyKpi>,
+    val preAnalysis: PreAnalysisKpis = PreAnalysisKpis(),
 )
 

@@ -18,6 +18,7 @@ import grupotp.medcall.common.kpi.Rate
 import grupotp.medcall.common.kpi.Shift
 import grupotp.medcall.common.kpi.SpecialtyKpi
 import grupotp.medcall.common.kpi.WeeklyConfirmation
+import grupotp.medcall.common.pretriage.RiskLevel
 import grupotp.medcall.common.scheduling.AppointmentStatus
 import grupotp.medcall.server.repository.AppointmentFact
 import grupotp.medcall.server.repository.ClinicFact
@@ -130,6 +131,11 @@ class KpiService(
             },
             webhookDeliveries = Rate(delivered, attempted),
             deadLetters = dead,
+            // M11 to M14: every pre-triage of the period, booked or not (UTC dates, like M01).
+            preAnalysis = PreAnalysisFormulas.platform(
+                repository.preAnalyses(utcStart(from)..utcEnd(to), clinicIds),
+                repository.preTriageCount(utcStart(from)..utcEnd(to), clinicIds),
+            ),
         )
     }
 
@@ -316,6 +322,7 @@ class KpiService(
                         received = booked.count { it.professionalId in ids },
                     )
                 }.sortedBy { it.name },
+                preAnalysis = PreAnalysisFormulas.clinic(booked),
             )
         }
     }
@@ -337,6 +344,7 @@ class KpiService(
             "agendamento_id", "especialidade", "profissional", "data_consulta", "hora_consulta", "dia_semana", "turno",
             "situacao", "agendado_em", "primeira_resposta", "primeira_resposta_em", "horas_ate_resposta", "origem_resposta",
             "cancelado_pelo_paciente", "tem_pre_triagem", "antecedencia_dias",
+            "especialidade_sugerida", "prob_especialidade_sugerida", "risco_sugerido", "risco_revisado",
         )
         val lines = rows.map { a ->
             val professional = professionals.getValue(a.professionalId)
@@ -344,6 +352,7 @@ class KpiService(
             val decision = events.firstOrNull { it.type in DECISIONS && it.origin != EventOrigin.PatientApp }
             val bookedAt = a.createdAt.toLocalDateTime(zone)
             val start = LocalDateTime(a.date, a.time).toInstant(zone)
+            val analysis = a.preAnalysis?.takeIf { it.done }
             listOf(
                 a.id.toString(),
                 professional.specialtyName,
@@ -361,6 +370,10 @@ class KpiService(
                 if (events.any { it.type == AppointmentEventType.Cancelled && it.origin == EventOrigin.PatientApp }) "sim" else "nao",
                 if (a.hasPreTriage) "sim" else "nao",
                 decimal((start - a.createdAt).inWholeMinutes / MINUTES_PER_DAY),
+                analysis?.top?.name.orEmpty(),
+                analysis?.top?.probability?.let { decimal(it * 100) }.orEmpty(),
+                analysis?.level?.let { RISK_NAMES.getValue(it) }.orEmpty(),
+                analysis?.reviewedLevel?.let { RISK_NAMES.getValue(it) }.orEmpty(),
             ).joinToString(";") { it.replace(";", ",") }
         }
         return BOM + (listOf(header.joinToString(";")) + lines).joinToString(CRLF, postfix = CRLF)
@@ -377,6 +390,14 @@ class KpiService(
             if (it.marked < Rate.MIN_GROUP) it.copy(noShows = 0, marked = 0) else it
         },
         professionals = dashboard.professionals.map { it.copy(noShow = mask(it.noShow)) },
+        preAnalysis = dashboard.preAnalysis.copy(
+            coverage = mask(dashboard.preAnalysis.coverage),
+            availability = mask(dashboard.preAnalysis.availability),
+            agreement = mask(dashboard.preAnalysis.agreement),
+            reviewed = mask(dashboard.preAnalysis.reviewed),
+            adherence = mask(dashboard.preAnalysis.adherence),
+            risk = dashboard.preAnalysis.risk.map { if ((it.count ?: 0) in 1 until Rate.MIN_GROUP) it.copy(count = null) else it },
+        ),
     )
 
     private fun now(): Instant = clock.instant().toKotlinInstant()
@@ -397,6 +418,13 @@ class KpiService(
             AppointmentEventType.Confirmed to "confirmou",
             AppointmentEventType.Rescheduled to "remarcou",
             AppointmentEventType.Declined to "recusou",
+        )
+        val RISK_NAMES = mapOf(
+            RiskLevel.Red to "vermelho",
+            RiskLevel.Orange to "laranja",
+            RiskLevel.Yellow to "amarelo",
+            RiskLevel.Green to "verde",
+            RiskLevel.Blue to "azul",
         )
         val ORIGIN_NAMES = mapOf(
             EventOrigin.ClinicPortal to "portal",

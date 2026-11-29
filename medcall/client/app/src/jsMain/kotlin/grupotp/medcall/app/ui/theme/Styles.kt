@@ -720,6 +720,39 @@ internal object Styles {
     )
     val dialogTitle = text(size = 16, lineHeight = 24, family = FontFamily.DISPLAY)
     val dialogText = text(size = 14, lineHeight = 21, color = Palette.MUTED)
+
+    // Specialty suggestions of the pre-analysis
+
+    val suggestionList = ViewStyle(gap = 8)
+    val suggestionRow = ViewStyle(
+        gap = 8,
+        paddingVertical = 12,
+        paddingHorizontal = 14,
+        borderWidth = 2,
+        borderColor = Palette.LINE,
+        borderRadius = 12,
+        backgroundColor = Palette.WHITE,
+    )
+    val suggestionRowSelected = ViewStyle(borderColor = Palette.BLUE, backgroundColor = Palette.CANVAS)
+    val suggestionTop = ViewStyle(flexDirection = "row", alignItems = "center", justifyContent = "space-between", gap = 12)
+    val suggestionNameBox = ViewStyle(flex = 1, gap = 2)
+    val suggestionName = text(size = 15, lineHeight = 22, family = FontFamily.DISPLAY)
+    val suggestionTag = text(size = 11, lineHeight = 16, color = Palette.BLUE_DARK, bold = true, uppercase = true, letterSpacing = 0.6)
+    val suggestionPercent = text(size = 16, lineHeight = 22, color = Palette.BLUE_DARK, bold = true)
+    val suggestionBarTrack = ViewStyle(height = 8, borderRadius = 4, backgroundColor = Palette.CANVAS, overflow = "hidden")
+    val suggestionBarFill = ViewStyle(height = 8, borderRadius = 4, backgroundColor = Palette.BLUE)
+    val suggestionCaption = text(size = 12, lineHeight = 18, color = Palette.MUTED)
+    val nextStep = ViewStyle(
+        gap = 12,
+        padding = 20,
+        borderWidth = 2,
+        borderColor = Palette.BLUE,
+        borderRadius = 16,
+        backgroundColor = Palette.WHITE,
+    )
+    val nextStepEyebrow = text(size = 11, lineHeight = 16.5, color = Palette.BLUE_DARK, family = FontFamily.DISPLAY, letterSpacing = 1.1, uppercase = true)
+    val nextStepTitle = text(size = 18, lineHeight = 26, family = FontFamily.DISPLAY)
+    val nextStepText = text(size = 14, lineHeight = 21, color = Palette.MUTED)
 }
 
 private fun text(

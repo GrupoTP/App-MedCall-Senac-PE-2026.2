@@ -1,6 +1,7 @@
 package grupotp.medcall.admin.ui
 
 import grupotp.medcall.common.kpi.Rate
+import grupotp.medcall.common.pretriage.RiskLevel
 import grupotp.medcall.common.scheduling.AppointmentStatus
 import grupotp.medcall.common.staff.StaffRole
 import kotlinx.datetime.DayOfWeek
@@ -96,6 +97,43 @@ object Format {
         AppointmentStatus.Cancelled -> "status-cancelled"
         AppointmentStatus.Attended -> "status-attended"
         AppointmentStatus.NoShow -> "status-no_show"
+    }
+
+    /** Name of a risk level, with its colour as the reference classification calls it. */
+    fun risk(level: RiskLevel): String = when (level) {
+        RiskLevel.Red -> "Vermelho · emergência"
+        RiskLevel.Orange -> "Laranja · muito urgente"
+        RiskLevel.Yellow -> "Amarelo · urgente"
+        RiskLevel.Green -> "Verde · pouco urgente"
+        RiskLevel.Blue -> "Azul · não urgente"
+    }
+
+    fun riskShort(level: RiskLevel): String = when (level) {
+        RiskLevel.Red -> "Vermelho"
+        RiskLevel.Orange -> "Laranja"
+        RiskLevel.Yellow -> "Amarelo"
+        RiskLevel.Green -> "Verde"
+        RiskLevel.Blue -> "Azul"
+    }
+
+    /** Reference time to care of the level. */
+    fun riskWait(level: RiskLevel): String = if (level.maxWaitMinutes == 0) "atendimento imediato" else "até ${level.maxWaitMinutes} min"
+
+    fun riskClass(level: RiskLevel): String = "risk-" + when (level) {
+        RiskLevel.Red -> "red"
+        RiskLevel.Orange -> "orange"
+        RiskLevel.Yellow -> "yellow"
+        RiskLevel.Green -> "green"
+        RiskLevel.Blue -> "blue"
+    }
+
+    /** Chart colour of each level, the same hues as the badges. */
+    fun riskColor(level: RiskLevel): String = when (level) {
+        RiskLevel.Red -> "#dc2626"
+        RiskLevel.Orange -> "#ea580c"
+        RiskLevel.Yellow -> "#eab308"
+        RiskLevel.Green -> "#16a34a"
+        RiskLevel.Blue -> "#2563eb"
     }
 
     fun role(role: StaffRole): String = when (role) {

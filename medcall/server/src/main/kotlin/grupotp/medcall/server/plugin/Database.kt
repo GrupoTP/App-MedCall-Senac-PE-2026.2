@@ -1,5 +1,6 @@
 package grupotp.medcall.server.plugin
 
+import grupotp.medcall.server.database.DemoPreAnalysisSeed
 import grupotp.medcall.server.database.DemoSeed
 import grupotp.medcall.server.database.MedcallSchema
 import grupotp.medcall.server.integration.EventBus
@@ -27,6 +28,11 @@ import grupotp.medcall.server.database.LegacySchemaCheck
 import grupotp.medcall.server.mail.RecoveryMail
 import grupotp.medcall.server.mail.RecoveryMailFactory
 import grupotp.medcall.server.repository.PasswordResetRepository
+import grupotp.medcall.server.preanalysis.DecisionClient
+import grupotp.medcall.server.preanalysis.HttpDecisionClient
+import grupotp.medcall.server.preanalysis.JevSettings
+import grupotp.medcall.server.preanalysis.PreAnalyzer
+import grupotp.medcall.server.repository.PreAnalysisRepository
 import grupotp.medcall.server.repository.PreTriageRepository
 import grupotp.medcall.server.repository.SchedulingRepository
 import grupotp.medcall.server.repository.SessionRepository
@@ -43,6 +49,7 @@ import grupotp.medcall.server.service.SessionService
 import grupotp.medcall.server.security.SessionSettings
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
+import io.ktor.server.application.log
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
@@ -86,6 +93,7 @@ fun Application.configureDatabase() {
                 singleOf(::KpiRepository)
                 singleOf(::KpiService)
                 singleOf(::DemoSeed)
+                singleOf(::DemoPreAnalysisSeed)
                 singleOf(::AdminRepository)
                 singleOf(::AdminService)
                 singleOf(::IntegrationRepository)
@@ -96,6 +104,10 @@ fun Application.configureDatabase() {
                 singleOf(::PasswordRecoveryService)
                 singleOf(::AccountService)
                 singleOf(::SchedulingService)
+                single { JevSettings.from(environment.config) }
+                single<DecisionClient> { HttpDecisionClient(get()) }
+                singleOf(::PreAnalyzer)
+                singleOf(::PreAnalysisRepository)
                 singleOf(::PreTriageService)
             },
         ),
@@ -112,6 +124,9 @@ fun Application.configureDatabase() {
     )
     if (environment.config.property("demo.seed").getString().trim().toBoolean()) {
         getKoin().get<DemoSeed>().runIfEmpty(SecretString(environment.config.property("demo.staffPassword").getString()))
+        // Also runs on a database seeded before the pre-analysis existed; it must never stop the start.
+        runCatching { getKoin().get<DemoPreAnalysisSeed>().runIfEmpty() }
+            .onFailure { log.warn("Demo pre-analyses were not created.", it) }
     }
     // Outbox → bus → webhooks; runs while the application runs.
     getKoin().get<IntegrationService>().start(this)

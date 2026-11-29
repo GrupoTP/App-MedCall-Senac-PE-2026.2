@@ -1,5 +1,6 @@
 package grupotp.medcall.admin.ui
 
+import grupotp.medcall.common.pretriage.RiskLevel
 import grupotp.medcall.common.scheduling.AppointmentStatus
 import react.ChildrenBuilder
 import react.dom.html.ReactHTML.button
@@ -123,6 +124,19 @@ fun ChildrenBuilder.statusBadge(status: AppointmentStatus, rescheduled: Boolean 
     span {
         className = ClassName("status-badge ${Format.statusClass(status)}")
         +Format.status(status, rescheduled)
+    }
+}
+
+/**
+ * Risk level of the pre-analysis. [reviewed] says whether the clinic already confirmed it; until
+ * then it reads as a suggestion of the AI.
+ */
+fun ChildrenBuilder.riskBadge(level: RiskLevel, reviewed: Boolean, short: Boolean = false) {
+    span {
+        className = ClassName("risk-badge ${Format.riskClass(level)}")
+        title = (if (reviewed) "Classificação revisada pela clínica: " else "Sugestão da IA, ainda não revisada: ") + Format.risk(level)
+        +(if (short) Format.riskShort(level) else Format.risk(level))
+        if (!reviewed) span { className = ClassName("fw-normal"); +" · IA" }
     }
 }
 

@@ -18,7 +18,19 @@ import grupotp.medcall.server.database.table.SpecialtiesTable
 import grupotp.medcall.server.database.table.UsersTable
 import grupotp.medcall.server.database.entity.PreTriageEntity
 import grupotp.medcall.server.database.entity.UserEntity
+import grupotp.medcall.server.database.table.PreAnalysesTable
+import grupotp.medcall.server.preanalysis.DecisionAnswer
+import grupotp.medcall.server.preanalysis.DecisionClient
+import grupotp.medcall.server.preanalysis.DecisionFailure
+import grupotp.medcall.server.preanalysis.DecisionProbability
+import grupotp.medcall.server.preanalysis.DecisionRequest
+import grupotp.medcall.server.preanalysis.DecisionResponse
+import grupotp.medcall.server.preanalysis.JevSettings
+import grupotp.medcall.server.preanalysis.PreAnalyzer
+import grupotp.medcall.server.repository.PreAnalysisRepository
 import grupotp.medcall.server.repository.PreTriageRepository
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import grupotp.medcall.server.repository.SchedulingRepository
 import grupotp.medcall.server.repository.UserRepository
 import grupotp.medcall.server.service.result.BookingResult
@@ -57,6 +69,23 @@ class PreTriageServiceTest {
     private var ana = 0
     private var cardiology = 0
     private var lucia = 0
+    private lateinit var appointments: SchedulingRepository
+    private lateinit var preTriages: PreTriageRepository
+
+    /** What the fake model answers; each test may change it before submitting. */
+    private var model: DecisionClient = DecisionClient { request ->
+        lastRequest = request
+        answer(specialty = "Cardiologia" to 0.9, risk = "yellow" to 0.7)
+    }
+    private var lastRequest: DecisionRequest? = null
+
+    private fun serviceWith(settings: JevSettings = enabled) = PreTriageService(
+        preTriages, users, appointments, clock,
+        PreAnalyzer(settings) { model.decide(it) },
+        PreAnalysisRepository(database),
+    )
+
+    private fun submit(patient: Int, form: PreTriageForm) = runBlocking { service.submit(patient, form) }
 
     @BeforeTest
     fun openDatabase() {
@@ -71,12 +100,12 @@ class PreTriageServiceTest {
         transaction(database) {
             SchemaUtils.create(*MedcallSchema.tables)
         }
-        val appointments = SchedulingRepository(database).also { it.seedCatalogIfEmpty() }
+        appointments = SchedulingRepository(database).also { it.seedCatalogIfEmpty() }
         cardiology = appointments.specialties().first { it.name == "Cardiologia" }.id
         lucia = appointments.professionals(cardiology).first { it.name == "Dra. Lúcia Oliveira" }.id
-        val preTriages = PreTriageRepository(database)
+        preTriages = PreTriageRepository(database)
         users = UserRepository(database)
-        service = PreTriageService(preTriages, users, appointments, clock)
+        service = serviceWith()
         scheduling = SchedulingService(appointments, clock, preTriages)
         maria = users.insert(registration("maria@email.com"), "hash", clock.instant().toKotlinInstant())!!.id
         ana = users.insert(registration("ana@email.com"), "hash", clock.instant().toKotlinInstant())!!.id
@@ -104,7 +133,7 @@ class PreTriageServiceTest {
     @Test
     fun nextDraftKeepsHistoryAndMedicationsButNotTheComplaintNorEditedPersonalData() {
         // Arrange
-        service.submit(maria, form(fullName = "Outro Nome", primaryPhone = "(81) 3333-3333"))
+        submit(maria, form(fullName = "Outro Nome", primaryPhone = "(81) 3333-3333"))
 
         // Act
         val draft = service.draft(maria)!!
@@ -124,7 +153,7 @@ class PreTriageServiceTest {
     @Test
     fun symptomsStartIsStoredAsItsCode() {
         // Arrange
-        val sent = assertIs<PreTriageResult.Created>(service.submit(maria, form().copy(symptomsStart = SymptomsStart.TwoWeeks)))
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form().copy(symptomsStart = SymptomsStart.TwoWeeks)))
 
         // Act
         val stored = transaction(database) { PreTriageEntity[sent.preTriage.id].form }
@@ -166,7 +195,7 @@ class PreTriageServiceTest {
             form(reason = ""),
             form(intensity = 0),
             form(intensity = 11),
-        ).map { service.submit(maria, it) }
+        ).map { submit(maria, it) }
 
         // Assert
         results.forEach { assertIs<PreTriageResult.Rejected>(it) }
@@ -176,7 +205,7 @@ class PreTriageServiceTest {
     @Test
     fun theLatestPreTriageGoesWithTheNextBookingOnly() {
         // Arrange
-        val sent = assertIs<PreTriageResult.Created>(service.submit(maria, form())).preTriage
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form())).preTriage
 
         // Act
         val pendingBefore = service.pending(maria).preTriage
@@ -194,7 +223,7 @@ class PreTriageServiceTest {
     @Test
     fun bookingWithoutThePreTriageKeepsItForLater() {
         // Arrange
-        val sent = assertIs<PreTriageResult.Created>(service.submit(maria, form())).preTriage
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form())).preTriage
 
         // Act
         val booked = scheduling.book(maria, request("09:00", preTriageId = null))
@@ -207,7 +236,7 @@ class PreTriageServiceTest {
     @Test
     fun cancellingTheAppointmentFreesThePreTriage() {
         // Arrange
-        val sent = assertIs<PreTriageResult.Created>(service.submit(maria, form())).preTriage
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form())).preTriage
         val booked = assertIs<BookingResult.Created>(scheduling.book(maria, request("09:00", sent.id))).appointment
 
         // Act
@@ -220,7 +249,7 @@ class PreTriageServiceTest {
     @Test
     fun anotherPatientCannotAttachThePreTriage() {
         // Arrange
-        val sent = assertIs<PreTriageResult.Created>(service.submit(maria, form())).preTriage
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form())).preTriage
 
         // Act
         val result = scheduling.book(ana, request("09:00", sent.id))
@@ -229,6 +258,128 @@ class PreTriageServiceTest {
         assertIs<BookingResult.Rejected>(result)
         assertNull(service.pending(ana).preTriage)
     }
+
+    @Test
+    fun thePatientGetsTheSpecialtySuggestionsAndTheRiskStaysStored() {
+        // Act
+        val sent = assertIs<PreTriageResult.Created>(submit(maria, form())).preTriage
+        val pending = service.pending(maria).preTriage!!
+        val stored = transaction(database) { PreAnalysesTable.selectAll().single() }
+
+        // Assert
+        assertEquals(listOf("Cardiologia", "Clínica Geral"), sent.suggestions.map { it.name })
+        assertEquals(0.9, sent.suggestions.first().probability)
+        assertEquals(cardiology, sent.suggestions.first().specialtyId)
+        assertEquals(sent.suggestions, pending.suggestions)
+        assertEquals(PreAnalysesTable.DONE, stored[PreAnalysesTable.status])
+        assertEquals("yellow", stored[PreAnalysesTable.riskLevel])
+        assertEquals(0.7, stored[PreAnalysesTable.riskConfidence])
+        assertEquals(cardiology, stored[PreAnalysesTable.topSpecialty]?.value)
+    }
+
+    @Test
+    fun aFailingModelDoesNotLoseThePreTriage() {
+        // Arrange
+        model = DecisionClient { throw DecisionFailure("HTTP 502") }
+
+        // Act
+        val result = submit(maria, form())
+        val stored = transaction(database) { PreAnalysesTable.selectAll().single() }
+
+        // Assert
+        val sent = assertIs<PreTriageResult.Created>(result).preTriage
+        assertTrue(sent.suggestions.isEmpty())
+        assertEquals(sent.id, service.pending(maria).preTriage?.id)
+        assertEquals(PreAnalysesTable.FAILED, stored[PreAnalysesTable.status])
+        assertNull(stored[PreAnalysesTable.riskLevel])
+    }
+
+    @Test
+    fun anUnexpectedErrorOfTheModelDoesNotLoseThePreTriage() {
+        // Arrange
+        model = DecisionClient { error("boom") }
+
+        // Act
+        val result = submit(maria, form())
+
+        // Assert
+        assertTrue(assertIs<PreTriageResult.Created>(result).preTriage.suggestions.isEmpty())
+    }
+
+    @Test
+    fun anAnswerOutsideTheOfferedOptionsCountsAsFailed() {
+        // Arrange
+        model = DecisionClient { answer(specialty = "Astrologia" to 1.0, risk = "purple" to 1.0) }
+
+        // Act
+        val result = submit(maria, form())
+        val stored = transaction(database) { PreAnalysesTable.selectAll().single() }
+
+        // Assert
+        assertTrue(assertIs<PreTriageResult.Created>(result).preTriage.suggestions.isEmpty())
+        assertEquals(PreAnalysesTable.FAILED, stored[PreAnalysesTable.status])
+    }
+
+    @Test
+    fun withThePreAnalysisOffNothingIsCalledNorStored() {
+        // Arrange
+        service = serviceWith(JevSettings.DISABLED)
+        model = DecisionClient { error("must not be called") }
+
+        // Act
+        val result = submit(maria, form())
+
+        // Assert
+        assertTrue(assertIs<PreTriageResult.Created>(result).preTriage.suggestions.isEmpty())
+        assertTrue(transaction(database) { PreAnalysesTable.selectAll().empty() })
+    }
+
+    @Test
+    fun personalDataNeverGoesToTheModel() {
+        // Act
+        submit(maria, form().copy(socialName = "Graça", emergencyContactName = "José Silva", emergencyContactPhone = Phone.parse("(81) 98888-7777")))
+
+        // Assert
+        val request = lastRequest!!
+        assertEquals("typesafe/jev-1.14", request.model)
+        assertTrue("Idade: 46 anos" in request.input)
+        assertTrue("Motivo da consulta: Dor no peito ao subir escadas" in request.input)
+        assertTrue("Alergias: Dipirona" in request.input)
+        listOf("Maria", "Graça", "José", "99999", "98888").forEach { assertTrue(it !in request.input, "leaked $it") }
+        assertEquals(listOf("especialidade", "risco"), request.questions.map { it.name })
+        assertTrue(request.questions.first().choices.any { it.value == "Cardiologia" })
+        assertEquals(listOf("red", "orange", "yellow", "green", "blue"), request.questions.last().choices.map { it.value })
+    }
+
+    private fun answer(specialty: Pair<String, Double>, risk: Pair<String, Double>) = DecisionResponse(
+        model = "typesafe/jev-1.14-20261014",
+        answers = listOf(
+            DecisionAnswer(
+                type = "choice",
+                name = "especialidade",
+                choice = specialty.first,
+                probabilities = listOf(
+                    DecisionProbability(specialty.first, specialty.second),
+                    DecisionProbability("Clínica Geral", 1 - specialty.second),
+                ),
+                confidence = specialty.second,
+            ),
+            DecisionAnswer(
+                type = "choice",
+                name = "risco",
+                choice = risk.first,
+                probabilities = listOf(DecisionProbability(risk.first, risk.second), DecisionProbability("green", 1 - risk.second)),
+                confidence = risk.second,
+            ),
+        ),
+    )
+
+    private val enabled = JevSettings(
+        endpoint = java.net.URI.create("https://jev.test/v1/decisions"),
+        apiKey = SecretString("test-key"),
+        model = "typesafe/jev-1.14",
+        timeout = java.time.Duration.ofSeconds(2),
+    )
 
     private fun form(
         fullName: String = "Maria das Graças Silva",

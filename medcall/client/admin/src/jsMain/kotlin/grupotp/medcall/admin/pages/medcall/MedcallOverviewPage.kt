@@ -4,6 +4,7 @@ import grupotp.medcall.admin.Page
 import grupotp.medcall.admin.Router
 import grupotp.medcall.admin.api.ApiException
 import grupotp.medcall.admin.api.PeriodChoice
+import grupotp.medcall.admin.pages.clinic.preAnalysisSection
 import grupotp.medcall.admin.useSession
 import grupotp.medcall.admin.ui.Brand
 import grupotp.medcall.admin.ui.ChartView
@@ -161,6 +162,7 @@ val MedcallOverviewPage = FC {
     ) {
         rankingTable(current.clinics)
     }
+    preAnalysisSection(current.preAnalysis, platform = true)
     div {
         className = ClassName("limits mb-4")
         strong { +"Limites dos dados" }

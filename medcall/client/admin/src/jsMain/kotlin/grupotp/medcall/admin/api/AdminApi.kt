@@ -16,6 +16,9 @@ import grupotp.medcall.common.clinic.ClinicCatalog
 import grupotp.medcall.common.clinic.DeclineRequest
 import grupotp.medcall.common.clinic.ProfessionalFreeDay
 import grupotp.medcall.common.clinic.RescheduleRequest
+import grupotp.medcall.common.clinic.RiskAssessment
+import grupotp.medcall.common.clinic.RiskReviewRequest
+import grupotp.medcall.common.pretriage.RiskLevel
 import grupotp.medcall.common.integration.ApiKey
 import grupotp.medcall.common.integration.ApiKeyWithSecret
 import grupotp.medcall.common.integration.CreateApiKeyRequest
@@ -122,6 +125,10 @@ class AdminApi(
     suspend fun appointment(id: Int): ClinicAppointmentDetail = get("/api/v1/clinic/appointments/$id")
 
     suspend fun confirm(id: Int): ClinicAppointment = postNoBody("/api/v1/clinic/appointments/$id/confirm")
+
+    /** The clinic keeps or corrects the risk level the pre-analysis suggested. */
+    suspend fun reviewRisk(id: Int, level: RiskLevel): RiskAssessment =
+        post("/api/v1/clinic/appointments/$id/risk-review", RiskReviewRequest(level))
 
     suspend fun decline(id: Int, request: DeclineRequest): ClinicAppointment = post("/api/v1/clinic/appointments/$id/decline", request)
 

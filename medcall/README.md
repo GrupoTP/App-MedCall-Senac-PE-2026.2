@@ -18,6 +18,34 @@ As rotas de paciente (`/api/v1/specialties`, `/professionals`, `/clinics`, `/ava
 
 As senhas são guardadas com PBKDF2-HMAC-SHA256 (600.000 iterações), no formato `pbkdf2-sha256$<iterações>$<salt>$<hash>`. Bancos criados antes desse formato precisam ser apagados (`server/data`), porque as contas antigas não conseguem mais entrar.
 
+## Pré-análise com IA (modelo Jev)
+
+Cada pré-triagem enviada vai para o Jev, o modelo de decisão da TypeSafe AI. Ele não escreve texto: responde perguntas com opções fixas e devolve a probabilidade de cada uma. O servidor faz duas perguntas, a especialidade mais indicada para a queixa e o nível da classificação de risco de referência (cores do Protocolo de Manchester, conforme o manual do Ministério da Saúde de 2009).
+
+- O paciente vê as especialidades sugeridas, com a porcentagem, no fim da pré-triagem. A tela leva direto ao agendamento, que já começa na especialidade mais indicada. Ele pode escolher outra.
+- O nível de risco nunca vai para o app do paciente. A clínica vê o nível e as probabilidades no detalhe do agendamento (e um selo na agenda) e confirma ou corrige. A correção fica registrada.
+- Para o modelo só vão a idade e as respostas sobre a queixa, o histórico e os medicamentos. Nome, nome social, telefones e contato de emergência ficam no servidor.
+- A pré-análise é opcional. Se o modelo estiver desligado, demorar mais que `JEV_TIMEOUT_MS` ou falhar, a pré-triagem é gravada e o fluxo segue igual, sem sugestões.
+- Cada tentativa vira uma linha em `pre_analyses` (tabela nova; o banco existente só ganha a tabela). Os indicadores C10 a C13 e M11 a M14 saem dela ([docs/kpis.md](docs/kpis.md)).
+
+A chamada passa pelo proxy LiteLLM, na rota de decisões (`POST {JEV_BASE_URL}/v1/decisions`). Tudo é configurado por variável de ambiente, sem mudar código:
+
+| Variável | Padrão | O que é |
+|---|---|---|
+| `JEV_BASE_URL` | vazia (desligado) | Endereço do LiteLLM |
+| `JEV_API_KEY` | vazia | Chave virtual do LiteLLM, enviada como `Authorization: Bearer` |
+| `JEV_MODEL` | `typesafe/jev-1.14` | Nome do modelo no LiteLLM |
+| `JEV_DECISIONS_PATH` | `/v1/decisions` | Rota de decisões do proxy |
+| `JEV_TIMEOUT_MS` | `8000` | Quanto o paciente espera pela resposta no fim da pré-triagem |
+
+No Kubernetes, as três primeiras vêm do Secret opcional `medcall-jev` (`k8s/server.yaml`). Sem ele o servidor sobe normalmente, com a pré-análise desligada.
+
+Para testar contra o Jev de verdade, há um teste que só roda com as variáveis definidas:
+
+```bash
+JEV_LIVE_BASE_URL=https://... JEV_LIVE_API_KEY=sk-... ./gradlew :server:test --tests '*JevLiveTest*'
+```
+
 ## Portais administrativos
 
 Além do app do paciente, o MedCall tem dois portais web, num só app (`client/admin`, Kotlin/JS com kotlin-react e o template AdminLTE 4), que falam com o mesmo servidor:
