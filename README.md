@@ -22,7 +22,7 @@ Todos os direitos reservados. O uso deste código é exclusivo de Polyana Fontes
 
 ![Suíte](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml/badge.svg)
 <!-- test-badge:start -->
-![Testes](https://img.shields.io/badge/testes-161%20passando-1E6B5E)
+![Testes](https://img.shields.io/badge/testes-166%20passando-1E6B5E)
 <!-- test-badge:end -->
 
 > A MedCall não realiza diagnóstico médico e não substitui atendimento profissional. Em emergência, ligue 192 (SAMU). O texto está no componente `ClinicalDisclaimer`.
@@ -104,12 +104,12 @@ Não há prazo separado no aparelho. O servidor encerra a sessão depois de `SES
 
 | Resultado | Quantidade |
 |---|---|
-| Testes executados | 161 |
+| Testes executados | 166 |
 | Falhas | 0 |
 | Erros | 0 |
 | Ignorados | 2 |
 
-Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46290095613. Commit: `16fe9ecf9be418b0ce0d5f1017fbc310c1e0329c`. Quando há falha, o nome do teste fica em TESTES.md.
+Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46307171814. Commit: `2b073af34af14aa874ad34ee89fd60004096c6b4`. Quando há falha, o nome do teste fica em TESTES.md.
 <!-- test-results:end -->
 
 ## O que está neste repositório

@@ -22,6 +22,7 @@ O comando da suíte é `bash ./gradlew :common:allTests :server:test :client:app
 | 26 de novembro de 2026 | https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/45910126559 | `1bbd7b434a42c5bd5828a01f9069acf77e165ee2` | 143 | 0 | 0 | 0 |
 | 26 de novembro de 2026 | https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/45913880537 | `97c034e95454a965801d385d7fbe8953f306c169` | 143 | 0 | 0 | 0 |
 | 29 de novembro de 2026 | https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46290095613 | `16fe9ecf9be418b0ce0d5f1017fbc310c1e0329c` | 161 | 0 | 0 | 2 |
+| 29 de novembro de 2026 | https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46307171814 | `2b073af34af14aa874ad34ee89fd60004096c6b4` | 166 | 0 | 0 | 2 |
 <!-- rows:end -->
 
 ## Falhas nomeadas
