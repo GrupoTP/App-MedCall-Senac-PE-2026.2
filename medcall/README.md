@@ -97,6 +97,55 @@ O endereço da API dos portais não fica no bundle: ele vem do `admin/config.js`
 
 Com a API em outro host, a origem dos portais precisa entrar em `CORS_ALLOWED_ORIGINS` do servidor.
 
+## Análise de desempenho (GPU e RAM)
+
+Análise de uso de GPU e memória RAM sobre uma cadeia de Markov, pedida em Coding Mobile. O código fica em `client/app/src/jsMain/kotlin/grupotp/medcall/app/performance/`.
+
+### Como abrir
+
+Em qualquer tela, toque no botão com a linha de pulso no canto superior direito. Na tela inicial ele fica à esquerda do botão de configurações. O modal se atualiza a cada segundo. "Zerar" recomeça a contagem sem fechar o app.
+
+### A cadeia
+
+`AppMarkovChain.kt` define os estados (uma tela de `AppScreen` por estado) e a matriz de transição: a chance de o paciente ir de uma tela para outra. É um modelo do grupo, com probabilidades estimadas a partir dos fluxos principais (entrar, fazer a pré-triagem, agendar, ver consultas). Nas telas logadas, cada item do menu lateral recebe 2 % da linha, e o app que abre com a sessão salva vai de Boas-vindas direto ao Início. `MarkovChain.stationary()` calcula a distribuição estacionária π (π = πP) por iteração de potência: a fração do tempo que o paciente passa em cada tela no longo prazo.
+
+Para mudar a cadeia, edite `states` e `transitions` em `AppMarkovChain.kt`. Cada linha da matriz precisa somar 1, e o app recusa a cadeia se não somar. O modal e o script do ADB leem a cadeia desse arquivo.
+
+### O que o app mede
+
+`PerformanceMonitor` registra cada medição sob a tela aberta naquele momento:
+
+| Métrica | Como é obtida | Android | PWA |
+|---|---|---|---|
+| RAM do JavaScript | `HermesInternal.getInstrumentedStats()` no Android, `performance.memory` no navegador, lida a cada segundo | sim | Navegadores Chromium, como o Chrome. Firefox e Safari não informam. |
+| Tempo por frame | Intervalo entre chamadas de `requestAnimationFrame` | sim | sim |
+| Frames atrasados | Frames acima de 25 ms (1,5 vez o orçamento de 16,7 ms de uma tela de 60 Hz) | sim | sim |
+| RAM do aparelho | `navigator.deviceMemory`, arredondado pelo navegador | pelo ADB | Chromium |
+| Nome da GPU | Extensão `WEBGL_debug_renderer_info` | pelo ADB | quando o navegador permite |
+
+O JavaScript não tem acesso à carga da GPU em nenhuma das duas plataformas. Por isso o app usa o tempo entre frames: quando a GPU (ou a thread de interface) não termina o quadro a tempo, o intervalo cresce e o frame conta como atrasado. É a mesma ideia dos "janky frames" do Android.
+
+`MarkovPerformanceAnalysis` pondera o custo de cada tela por π: E[RAM] = Σ πᵢ · RAMᵢ, e o mesmo para o tempo por frame e os frames atrasados. Só entram as telas já visitadas, com π renormalizado. A "cobertura" mostra quanto de π já foi medido. O modal também aponta a tela que mais pesa na RAM esperada e a que mais pesa nos frames atrasados. Quando a pessoa faz uma navegação que a matriz trata como impossível, o modal mostra a fração dessas navegações na sessão, para indicar que a matriz precisa de ajuste.
+
+A medição custa um callback por frame e uma leitura por segundo, igual em todas as telas, então não muda a comparação entre elas. Ela começa quando o app abre.
+
+### Números do processo inteiro pelo ADB (Android)
+
+O app só enxerga a memória do JavaScript. A memória do processo inteiro e o tempo da GPU por frame saem do Android, pelo ADB, com `scripts/perf-adb.ps1`:
+
+```powershell
+# Celular com depuração USB (ou por Wi-Fi) e o app aberto
+.\scripts\perf-adb.ps1                       # pede cada tela, mede 20 s cada e mostra o resumo
+.\scripts\perf-adb.ps1 -State Home -Seconds 15   # só a tela aberta agora
+.\scripts\perf-adb.ps1 -SummaryOnly          # só o resumo do CSV já coletado
+```
+
+Para cada tela o script zera as estatísticas de frames (`dumpsys gfxinfo <pacote> reset`), espera a pessoa usar a tela e lê `dumpsys meminfo` (PSS total, heap Java, heap nativo, Graphics) e `dumpsys gfxinfo` (frames, janky frames, percentis de tempo de frame e de GPU). As medições vão para `docs/desempenho/adb-medicoes.csv`. O resumo pondera cada tela pelo π da mesma cadeia e mostra E[PSS], E[Graphics], E[janky] e E[GPU p90].
+
+Meça no build release (`./gradlew :client:expo:runAndroid`). No build de desenvolvimento o JavaScript roda sem otimização e os números saem piores que os reais.
+
+Os resultados da medição de 29/11/2026, com as capturas do modal, estão em [docs/desempenho/README.md](docs/desempenho/README.md).
+
 ## Módulos
 
 - `common`: código compartilhado, com kotlinx-serialization. Alvos JVM e JavaScript.

@@ -721,6 +721,78 @@ internal object Styles {
     val dialogTitle = text(size = 16, lineHeight = 24, family = FontFamily.DISPLAY)
     val dialogText = text(size = 14, lineHeight = 21, color = Palette.MUTED)
 
+    // Performance analysis (button at the top-right and its modal)
+
+    val performanceButton = ViewStyle(
+        position = "absolute",
+        right = 16,
+        width = 40,
+        height = 40,
+        alignItems = "center",
+        justifyContent = "center",
+        borderRadius = 16,
+        borderWidth = 1,
+        borderColor = Palette.LINE,
+        backgroundColor = Palette.WHITE,
+        boxShadow = "0px 10px 15px -3px rgba(0, 0, 0, 0.12)",
+        zIndex = 50,
+    )
+    val performanceCard = ViewStyle(
+        width = "100%",
+        maxWidth = 560,
+        maxHeight = "92%",
+        borderRadius = 16,
+        backgroundColor = Palette.WHITE,
+        boxShadow = "0px 10px 15px -3px rgba(0, 0, 0, 0.12)",
+        overflow = "hidden",
+    )
+    val performanceContent = ViewStyle(gap = 14, padding = 20)
+    val performanceSection = text(size = 12, lineHeight = 18, color = Palette.BLUE_DARK, family = FontFamily.DISPLAY, letterSpacing = 0.6, uppercase = true, marginTop = 4)
+    val performanceTiles = ViewStyle(flexDirection = "row", flexWrap = "wrap", gap = 8)
+    val performanceTile = ViewStyle(
+        flexGrow = 1,
+        flexBasis = 140,
+        gap = 2,
+        paddingVertical = 10,
+        paddingHorizontal = 12,
+        borderWidth = 1,
+        borderColor = Palette.LINE,
+        borderRadius = 12,
+        backgroundColor = Palette.CANVAS,
+    )
+    val performanceTileLabel = text(size = 12, lineHeight = 16, color = Palette.MUTED)
+    val performanceTileValue = text(size = 18, lineHeight = 24, family = FontFamily.DISPLAY)
+    val performanceTileNote = text(size = 11, lineHeight = 15, color = Palette.MUTED)
+    val performanceTable = ViewStyle(borderWidth = 1, borderColor = Palette.LINE, borderRadius = 12, overflow = "hidden")
+    val performanceRow = ViewStyle(
+        flexDirection = "row",
+        alignItems = "center",
+        paddingVertical = 8,
+        paddingHorizontal = 10,
+        borderTopWidth = 1,
+        borderTopColor = Palette.LINE,
+    )
+    val performanceRowCurrent = ViewStyle(backgroundColor = Palette.CANVAS)
+    val performanceHeaderRow = ViewStyle(
+        flexDirection = "row",
+        alignItems = "center",
+        paddingVertical = 8,
+        paddingHorizontal = 10,
+        backgroundColor = Palette.CANVAS,
+    )
+    val performanceCellState = text(size = 12, lineHeight = 16, flex = 2.2)
+    val performanceCell = text(size = 12, lineHeight = 16, align = "right", flex = 1)
+    val performanceHeadCell = text(size = 11, lineHeight = 15, color = Palette.MUTED, align = "right", flex = 1, bold = true)
+    val performanceHeadCellState = text(size = 11, lineHeight = 15, color = Palette.MUTED, flex = 2.2, bold = true)
+    val performanceNote = text(size = 12, lineHeight = 18, color = Palette.MUTED)
+    val performanceFooter = ViewStyle(
+        flexDirection = "row",
+        gap = 12,
+        padding = 16,
+        borderTopWidth = 1,
+        borderTopColor = Palette.LINE,
+    )
+
     // Specialty suggestions of the pre-analysis
 
     val suggestionList = ViewStyle(gap = 8)

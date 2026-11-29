@@ -40,8 +40,10 @@ export function wrapWithAccessAbility(App) {
       React.createElement(WebView, {
         originWhitelist: ["*"],
         source: { html: widgetDocument(url), baseUrl: "https://cdn.jsdelivr.net/" },
-        style: open ? styles.open : styles.button,
-        containerStyle: styles.transparent,
+        // react-native-webview wraps the WebView in a container with flex: 1. The position goes on
+        // that container; otherwise it takes half of the screen next to the app.
+        style: styles.transparent,
+        containerStyle: open ? styles.open : styles.button,
         androidLayerType: "software",
         setSupportMultipleWindows: false,
         onMessage: (event) => setOpen(event.nativeEvent.data === "open"),
