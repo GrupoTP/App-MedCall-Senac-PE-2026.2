@@ -22,7 +22,7 @@ All rights reserved. Use of this code is limited to Polyana Fontes and Thayná B
 
 ![Suite](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml/badge.svg)
 <!-- test-badge:start -->
-![Tests](https://img.shields.io/badge/tests-143%20passing-1E6B5E)
+![Tests](https://img.shields.io/badge/tests-161%20passing-1E6B5E)
 <!-- test-badge:end -->
 
 > MedCall does not diagnose and does not replace professional care. In an emergency, call 192 (SAMU). That text lives in `ClinicalDisclaimer`.
@@ -94,16 +94,16 @@ The device has no separate expiry. The server ends the session after `SESSION_ID
 ## Tests run
 
 <!-- test-results:start -->
-Last run on 26 November 2026, with the command in [Run](#run).
+Last run on 29 November 2026, with the command in [Run](#run).
 
 | Result | Count |
 |---|---|
-| Tests run | 143 |
+| Tests run | 161 |
 | Failures | 0 |
 | Errors | 0 |
-| Skipped | 0 |
+| Skipped | 2 |
 
-The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`. `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/45913880537. Commit: `97c034e95454a965801d385d7fbe8953f306c169`. A failed test is named in TESTES.md.
+The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`. `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46290095613. Commit: `16fe9ecf9be418b0ce0d5f1017fbc310c1e0329c`. A failed test is named in TESTES.md.
 <!-- test-results:end -->
 
 ## What this repository contains
