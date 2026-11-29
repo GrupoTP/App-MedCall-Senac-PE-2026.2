@@ -59,6 +59,17 @@ demo:
   # Password of the demo staff accounts (admin.boavista@demo.medcall.dev and the others).
   staffPassword: "$DEMO_STAFF_PASSWORD:"
 
+preAnalysis:
+  # Pre-analysis of each pre-triage by the Jev decision model (TypeSafe AI), called through the
+  # LiteLLM proxy: POST {baseUrl}{path} with Authorization: Bearer {apiKey}. Blank baseUrl turns it
+  # off, and the pre-triage works as before, without suggestions.
+  baseUrl: "$JEV_BASE_URL:"
+  path: "$JEV_DECISIONS_PATH:/v1/decisions"
+  apiKey: "$JEV_API_KEY:"
+  model: "$JEV_MODEL:typesafe/jev-1.14"
+  # The patient waits for the answer at the end of the pre-triage; past this, it is saved without one.
+  timeoutMillis: "$JEV_TIMEOUT_MS:8000"
+
 integration:
   # AMQP URL of RabbitMQ (amqp://user:password@host:5672/vhost). Blank: events go through an
   # in-process queue, enough for development and tests but lost on restart (the outbox is not).

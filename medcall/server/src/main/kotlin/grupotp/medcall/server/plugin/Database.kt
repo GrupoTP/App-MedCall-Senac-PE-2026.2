@@ -1,5 +1,6 @@
 package grupotp.medcall.server.plugin
 
+import grupotp.medcall.server.database.DemoPreAnalysisSeed
 import grupotp.medcall.server.database.DemoSeed
 import grupotp.medcall.server.database.MedcallSchema
 import grupotp.medcall.server.integration.EventBus
@@ -27,6 +28,11 @@ import grupotp.medcall.server.database.LegacySchemaCheck
 import grupotp.medcall.server.mail.RecoveryMail
 import grupotp.medcall.server.mail.RecoveryMailFactory
 import grupotp.medcall.server.repository.PasswordResetRepository
+import grupotp.medcall.server.preanalysis.DecisionClient
+import grupotp.medcall.server.preanalysis.HttpDecisionClient
+import grupotp.medcall.server.preanalysis.JevSettings
+import grupotp.medcall.server.preanalysis.PreAnalyzer
+import grupotp.medcall.server.repository.PreAnalysisRepository
 import grupotp.medcall.server.repository.PreTriageRepository
 import grupotp.medcall.server.repository.SchedulingRepository
 import grupotp.medcall.server.repository.SessionRepository
@@ -86,6 +92,7 @@ fun Application.configureDatabase() {
                 singleOf(::KpiRepository)
                 singleOf(::KpiService)
                 singleOf(::DemoSeed)
+                singleOf(::DemoPreAnalysisSeed)
                 singleOf(::AdminRepository)
                 singleOf(::AdminService)
                 singleOf(::IntegrationRepository)
@@ -96,6 +103,10 @@ fun Application.configureDatabase() {
                 singleOf(::PasswordRecoveryService)
                 singleOf(::AccountService)
                 singleOf(::SchedulingService)
+                single { JevSettings.from(environment.config) }
+                single<DecisionClient> { HttpDecisionClient(get()) }
+                singleOf(::PreAnalyzer)
+                singleOf(::PreAnalysisRepository)
                 singleOf(::PreTriageService)
             },
         ),
@@ -112,6 +123,7 @@ fun Application.configureDatabase() {
     )
     if (environment.config.property("demo.seed").getString().trim().toBoolean()) {
         getKoin().get<DemoSeed>().runIfEmpty(SecretString(environment.config.property("demo.staffPassword").getString()))
+        getKoin().get<DemoPreAnalysisSeed>().runIfEmpty()
     }
     // Outbox → bus → webhooks; runs while the application runs.
     getKoin().get<IntegrationService>().start(this)

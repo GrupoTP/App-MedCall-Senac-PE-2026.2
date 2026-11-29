@@ -64,4 +64,5 @@ enum class ErrorCode {
     API_KEY_LIMIT,
     IDEMPOTENCY_KEY_REUSED,
     RATE_LIMITED,
+    RISK_ASSESSMENT_NOT_FOUND,
 }

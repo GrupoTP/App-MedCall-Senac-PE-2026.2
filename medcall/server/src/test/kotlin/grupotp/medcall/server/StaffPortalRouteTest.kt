@@ -26,6 +26,18 @@ import grupotp.medcall.common.staff.StaffSignInRequest
 import grupotp.medcall.common.staff.StaffUser
 import grupotp.medcall.common.staff.StaffUserWithPassword
 import grupotp.medcall.common.staff.UpdateStaffUserRequest
+import com.sun.net.httpserver.HttpServer
+import grupotp.medcall.common.clinic.ClinicAppointmentDetail
+import grupotp.medcall.common.clinic.RiskAssessment
+import grupotp.medcall.common.clinic.RiskReviewRequest
+import grupotp.medcall.common.pretriage.PreTriage
+import grupotp.medcall.common.pretriage.PreTriageForm
+import grupotp.medcall.common.pretriage.RiskLevel
+import grupotp.medcall.common.kpi.Rate
+import io.ktor.server.config.MapApplicationConfig
+import io.ktor.server.config.mergeWith
+import kotlinx.datetime.LocalDate
+import java.net.InetSocketAddress
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -188,10 +200,96 @@ class StaffPortalRouteTest {
         }
     }
 
+    @Test
+    fun theRiskOfThePreAnalysisOnlyReachesTheClinic() {
+        // Arrange: a fake Jev behind the decisions route, answering Cardiologia and orange.
+        val jev = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        jev.createContext("/v1/decisions") { exchange ->
+            exchange.requestBody.readBytes()
+            val bytes = JEV_ANSWER.toByteArray()
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        jev.start()
+        try {
+            staffTest(MapApplicationConfig("preAnalysis.baseUrl" to "http://127.0.0.1:${jev.address.port}")) {
+                val medcall = signIn(ADMIN_EMAIL, ADMIN_PASSWORD)
+                val clinics = json.decodeFromString<List<ManagedClinic>>(client.get("/api/v1/admin/clinics") { bearerAuth(medcall) }.bodyAsText())
+                val boaVista = activeUser(medcall, clinics.first { it.name == "Clínica Boa Vista" }, StaffRole.Receptionist)
+                val otherClinic = activeUser(medcall, newClinic(medcall), StaffRole.ClinicAdmin)
+                val patient = registerPatient()
+                val token = patient.sessionToken.value
+
+                // Act
+                val sent = client.post("/api/v1/pre-triages") {
+                    bearerAuth(token)
+                    jsonBody(
+                        PreTriageForm(
+                            fullName = "Paciente do Portal",
+                            birthDate = LocalDate(1970, 1, 1),
+                            primaryPhone = Phone.parse("(81) 99999-0000"),
+                            reason = "Dor no peito forte há uma hora",
+                            intensity = 9,
+                        ),
+                    )
+                }
+                val preTriage = json.decodeFromString<PreTriage>(sent.bodyAsText())
+                val pending = client.get("/api/v1/pre-triages/pending") { bearerAuth(token) }.bodyAsText()
+                val appointment = book(patient, "Cardiologia", 0, preTriage.id)
+                val beforeReview = json.decodeFromString<ClinicAppointmentDetail>(
+                    client.get("/api/v1/clinic/appointments/${appointment.id}") { bearerAuth(boaVista) }.bodyAsText(),
+                )
+                val fromOtherClinic = client.post("/api/v1/clinic/appointments/${appointment.id}/risk-review") {
+                    bearerAuth(otherClinic)
+                    jsonBody(RiskReviewRequest(RiskLevel.Green))
+                }
+                val reviewed = client.post("/api/v1/clinic/appointments/${appointment.id}/risk-review") {
+                    bearerAuth(boaVista)
+                    jsonBody(RiskReviewRequest(RiskLevel.Yellow))
+                }
+                val listed = json.decodeFromString<List<ClinicAppointment>>(
+                    client.get("/api/v1/clinic/appointments?from=${appointment.date}&to=${appointment.date}") { bearerAuth(boaVista) }.bodyAsText(),
+                ).first { it.id == appointment.id }
+                val patientAppointments = client.get("/api/v1/appointments") { bearerAuth(token) }.bodyAsText()
+                val panel = client.get("/api/v1/admin/kpis") { bearerAuth(medcall) }
+
+                // Assert: the patient gets the specialty suggestion, never the risk.
+                assertEquals(HttpStatusCode.Created, sent.status)
+                assertEquals("Cardiologia", preTriage.suggestions.first().name)
+                assertEquals(0.92, preTriage.suggestions.first().probability)
+                listOf(sent.bodyAsText(), pending, patientAppointments).forEach { body ->
+                    assertFalse(body.contains("orange") || body.contains("risk"), "Risk leaked to the patient: $body")
+                }
+                assertTrue(pending.contains("Cardiologia"))
+                // The clinic sees and decides it.
+                val assessment = beforeReview.riskAssessment!!
+                assertEquals(RiskLevel.Orange, assessment.level)
+                assertEquals(0.81, assessment.confidence)
+                assertEquals(RiskLevel.entries, assessment.probabilities.map { it.level })
+                assertEquals(HttpStatusCode.NotFound, fromOtherClinic.status)
+                assertEquals(HttpStatusCode.OK, reviewed.status, reviewed.bodyAsText())
+                val review = json.decodeFromString<RiskAssessment>(reviewed.bodyAsText()).review!!
+                assertEquals(RiskLevel.Yellow, review.level)
+                assertFalse(review.agreed)
+                assertEquals(RiskLevel.Yellow, listed.riskLevel)
+                assertTrue(listed.riskReviewed)
+                // The panel counts it without patient data; a single case shows as "< 5".
+                val kpis = json.decodeFromString<grupotp.medcall.common.kpi.PlatformDashboard>(panel.bodyAsText())
+                assertTrue(kpis.preAnalysis.availability.masked || kpis.preAnalysis.availability.denominator >= Rate.MIN_GROUP)
+                assertFalse(panel.bodyAsText().contains("Dor no peito"))
+            }
+        } finally {
+            jev.stop(0)
+        }
+    }
+
     // --- helpers ---
 
-    private fun staffTest(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        environment { config = ApplicationConfig("application.yaml") }
+    private fun staffTest(extra: ApplicationConfig? = null, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        environment {
+            val base = ApplicationConfig("application.yaml")
+            config = if (extra == null) base else base.mergeWith(extra)
+        }
         block()
     }
 
@@ -265,7 +363,12 @@ class StaffPortalRouteTest {
     }
 
     /** Books the [index]-th open time of the first open day for [specialtyName]. */
-    private suspend fun ApplicationTestBuilder.book(patient: AuthenticatedAccount, specialtyName: String, index: Int): Appointment {
+    private suspend fun ApplicationTestBuilder.book(
+        patient: AuthenticatedAccount,
+        specialtyName: String,
+        index: Int,
+        preTriageId: Int? = null,
+    ): Appointment {
         val token = patient.sessionToken.value
         val specialty = json.decodeFromString<List<Specialty>>(client.get("/api/v1/specialties") { bearerAuth(token) }.bodyAsText())
             .first { it.name == specialtyName }
@@ -274,7 +377,11 @@ class StaffPortalRouteTest {
         ).first().days.first { it.times.size > index }
         val response = client.post("/api/v1/appointments") {
             bearerAuth(token)
-            jsonBody(CreateAppointmentRequest(specialty.id, null, date = day.date, time = day.times[index], reason = "Teste", notes = ""))
+            jsonBody(
+                CreateAppointmentRequest(
+                    specialty.id, null, date = day.date, time = day.times[index], reason = "Teste", notes = "", preTriageId = preTriageId,
+                ),
+            )
         }
         assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
         return json.decodeFromString(response.bodyAsText())
@@ -284,5 +391,13 @@ class StaffPortalRouteTest {
         // Set for the test task in server/build.gradle.kts.
         const val ADMIN_EMAIL = "admin@medcall.test"
         const val ADMIN_PASSWORD = "medcall-test-admin"
+
+        val JEV_ANSWER = """
+            {"model":"typesafe/jev-1.14","answers":[
+            {"type":"choice","name":"especialidade","choice":"Cardiologia","confidence":0.92,
+             "probabilities":[{"value":"Cardiologia","probability":0.92},{"value":"Clínica Geral","probability":0.08}]},
+            {"type":"choice","name":"risco","choice":"orange","confidence":0.81,
+             "probabilities":[{"value":"red","probability":0.1},{"value":"orange","probability":0.81},{"value":"yellow","probability":0.09}]}]}
+        """.trimIndent()
     }
 }
