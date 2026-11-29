@@ -65,8 +65,14 @@ The interface is Kotlin using React Native components. The Expo shell in `medcal
 | ScrollView | Register, schedule, appointments, account, and privacy | Scrolls the content. |
 | TextInput | `TextField.kt` | Register, login, and schedule fields. |
 | Pressable | Buttons and links | Taps. |
-| Modal | `ConfirmDialog.kt` | Confirms account actions. |
-| Icons | `ui/icon/Icons.kt` | Menu, appointments, account, and sign-out. |
+| Modal | `ConfirmDialog.kt` and `PerformancePanel.kt` | Confirms account actions and shows the performance panel (GPU and RAM). |
+| Icons | `ui/icon/Icons.kt` | Menu, appointments, account, sign-out, and the performance button at the top right. |
+
+## Performance analysis (GPU and RAM)
+
+The button with the pulse line, at the top right of every screen, opens a modal with the app's performance analysis on a Markov chain. Each screen is a state of the chain. While the person uses the app, it measures the JavaScript memory and the time between frames on each screen. It then weights each screen by the share of time a patient spends on it in the long run (the stationary distribution π of the chain) and shows the expected RAM and frame time.
+
+The chain is the group's model, with probabilities estimated from the main flows and the side menu. It is in `AppMarkovChain.kt`. On Android, the script `medcall/scripts/perf-adb.ps1` measures each screen through ADB, with the memory of the whole process and the GPU time per frame, and applies the same weighting. The method is described in Portuguese in [medcall/README.md](medcall/README.md#análise-de-desempenho-gpu-e-ram), and the results of the measurement on a phone are in [medcall/docs/desempenho/README.md](medcall/docs/desempenho/README.md).
 
 ## With and without internet
 

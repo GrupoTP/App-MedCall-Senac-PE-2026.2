@@ -65,8 +65,14 @@ La interfaz es Kotlin con componentes de React Native. El shell Expo en `medcall
 | ScrollView | Registro, reserva, consultas, cuenta y política | Desplazamiento del contenido. |
 | TextInput | `TextField.kt` | Campos de registro, acceso y reserva. |
 | Pressable | Botones y enlaces | Toque. |
-| Modal | `ConfirmDialog.kt` | Confirmación de acciones de la cuenta. |
-| Iconos | `ui/icon/Icons.kt` | Menú, consultas, cuenta y salida. |
+| Modal | `ConfirmDialog.kt` y `PerformancePanel.kt` | Confirmación de acciones de la cuenta y panel de rendimiento (GPU y RAM). |
+| Iconos | `ui/icon/Icons.kt` | Menú, consultas, cuenta, salida y el botón de rendimiento en la esquina superior derecha. |
+
+## Análisis de rendimiento (GPU y RAM)
+
+El botón con la línea de pulso, en la esquina superior derecha de todas las pantallas, abre un modal con el análisis de rendimiento de la aplicación sobre una cadena de Markov. Cada pantalla es un estado de la cadena. Mientras la persona usa la aplicación, se mide la memoria del JavaScript y el tiempo entre fotogramas en cada pantalla. Después, cada pantalla se pondera por la fracción del tiempo que el paciente pasa en ella a largo plazo (la distribución estacionaria π de la cadena) y se muestra el valor esperado de RAM y de tiempo por fotograma.
+
+La cadena es un modelo del grupo, con probabilidades estimadas a partir de los flujos principales y del menú lateral. Está en `AppMarkovChain.kt`. En Android, el script `medcall/scripts/perf-adb.ps1` mide cada pantalla por ADB, con la memoria del proceso completo y el tiempo de GPU por fotograma, y aplica la misma ponderación. El método está descrito en portugués en [medcall/README.md](medcall/README.md#análise-de-desempenho-gpu-e-ram), y los resultados de la medición en un teléfono están en [medcall/docs/desempenho/README.md](medcall/docs/desempenho/README.md).
 
 ## Con y sin internet
 
