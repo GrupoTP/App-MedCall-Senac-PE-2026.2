@@ -1,6 +1,8 @@
 package grupotp.medcall.app
 
 import grupotp.medcall.app.di.useInject
+import grupotp.medcall.app.performance.PerformanceMonitor
+import grupotp.medcall.app.ui.component.performance.PerformanceButton
 import grupotp.medcall.app.ui.component.menu.FloatingMenu
 import grupotp.medcall.app.ui.component.menu.MenuDestination
 import grupotp.medcall.app.ui.font.useAppFonts
@@ -41,6 +43,7 @@ import react.useEffectOnce
 import react.useState
 
 private const val PENDING_SIGN_OUT_RETRY_MS = 30_000L
+private const val MEMORY_SAMPLE_MS = 1_000L
 
 /** Booking opened with "Escolher outra especialidade": start with no specialty picked. */
 private const val NO_SUGGESTION = 0
@@ -97,6 +100,21 @@ internal val App = FC<Props> {
                 screen = AppScreen.Home
             }
         }
+    }
+
+    // Performance analysis: each screen is a state of the Markov chain (performance/AppMarkovChain.kt).
+    // The monitor files frame times and memory under the screen on display.
+    useEffectOnce {
+        PerformanceMonitor.start()
+        scope.launch {
+            while (true) {
+                delay(MEMORY_SAMPLE_MS)
+                PerformanceMonitor.sampleMemory()
+            }
+        }
+    }
+    useEffect(screen) {
+        PerformanceMonitor.enter(screen.name)
     }
 
     // The suggestion picked at the end of the pre-triage only applies to the booking opened from there.
@@ -282,6 +300,9 @@ internal val App = FC<Props> {
                 onNavigate = ::navigate
                 onLogout = ::logout
             }
+        }
+        PerformanceButton {
+            besideSettings = screen == AppScreen.Home && signedIn != null
         }
     }
 }

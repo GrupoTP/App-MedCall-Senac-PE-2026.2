@@ -281,6 +281,13 @@ internal fun ChildrenBuilder.menuIcon(color: String) {
     }
 }
 
+/** Pulse line of the button that opens the performance analysis. */
+internal fun ChildrenBuilder.performanceIcon(color: String) {
+    strokeIcon(size = 18, color = color, strokeWidth = 2.5) {
+        path("M22 12h-4l-3 9L9 3l-3 9H2")
+    }
+}
+
 internal fun ChildrenBuilder.closeIcon(color: String) {
     strokeIcon(size = 18, color = color, strokeWidth = 2.5) {
         line(18.0, 6.0, 6.0, 18.0)
