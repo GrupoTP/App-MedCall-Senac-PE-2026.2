@@ -11,7 +11,11 @@ import grupotp.medcall.app.ui.component.layout.sectionTitle
 import grupotp.medcall.app.ui.format.formatDateTime
 import grupotp.medcall.app.ui.icon.checkIcon
 import grupotp.medcall.app.ui.theme.Styles
+import grupotp.medcall.app.ui.component.suggestion.percentText
+import grupotp.medcall.app.ui.component.suggestion.specialtySuggestionList
+import grupotp.medcall.app.ui.component.suggestion.visibleSuggestions
 import grupotp.medcall.common.pretriage.PreTriage
+import grupotp.medcall.common.pretriage.SpecialtySuggestion
 import ojaynico.kotlin.react.native.component.Text
 import ojaynico.kotlin.react.native.component.View
 import react.ChildrenBuilder
@@ -25,6 +29,9 @@ internal external interface SchedulingStep1SpecialtyProps : Props {
     var reason: String
     var preTriage: PreTriage?
     var attachPreTriage: Boolean
+
+    /** Suggestions of the pre-analysis of the pending pre-triage, most likely first. */
+    var suggestions: List<SpecialtySuggestion>
     var fieldErrors: Map<String, String>
     var onSpecialty: (Int) -> Unit
     var onProfessional: (Int?) -> Unit
@@ -38,16 +45,30 @@ internal external interface SchedulingStep1SpecialtyProps : Props {
 internal val SchedulingStep1Specialty = FC<SchedulingStep1SpecialtyProps> { props ->
     val options = props.options
     val specialty = options.specialties.firstOrNull { it.id == props.specialtyId }
+    // Only suggestions the catalog still offers.
+    val suggestions = props.suggestions.orEmpty().filter { s -> options.specialties.any { it.id == s.specialtyId } }
+    val percents = visibleSuggestions(suggestions).associate { it.specialtyId to percentText(it.probability) }
 
     View {
         style = Styles.card
         sectionTitle("Especialidade e Profissional")
-        formField(caption = "Especialidade médica", required = true) {
+        if (suggestions.isNotEmpty()) {
+            formField(caption = "Sugerido pela sua pré-triagem") {
+                specialtySuggestionList(suggestions, props.specialtyId) { props.onSpecialty(it.specialtyId) }
+                Text {
+                    style = Styles.suggestionCaption
+                    +"Sugestão feita por inteligência artificial. Não é diagnóstico: você pode escolher qualquer especialidade abaixo."
+                }
+            }
+        }
+        formField(caption = if (suggestions.isEmpty()) "Especialidade médica" else "Todas as especialidades", required = true) {
             View {
                 style = Styles.chipWrap
                 accessibilityRole = "radiogroup"
                 options.specialties.forEach { item ->
-                    choiceChip(item.name, selected = item.id == props.specialtyId) { props.onSpecialty(item.id) }
+                    val percent = percents[item.id]
+                    val label = if (percent == null) item.name else "${item.name} · $percent"
+                    choiceChip(label, selected = item.id == props.specialtyId) { props.onSpecialty(item.id) }
                 }
             }
             fieldError(props.fieldErrors["specialty"])

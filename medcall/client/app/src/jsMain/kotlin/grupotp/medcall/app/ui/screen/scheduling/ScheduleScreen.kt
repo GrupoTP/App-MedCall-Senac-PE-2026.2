@@ -40,6 +40,12 @@ private val STEP_LABELS = arrayOf("Especialidade", "Data e horÃ¡rio", "ConfirmaÃ
 
 internal external interface ScheduleScreenProps : Props {
     var account: AuthenticatedAccount
+
+    /**
+     * Specialty to start on, picked at the end of the pre-triage. Null starts on the first suggestion
+     * of the pending pre-triage, if any; 0 starts with nothing picked.
+     */
+    var initialSpecialtyId: Int?
     var onBack: () -> Unit
     var onBooked: (Appointment) -> Unit
     var onSignOut: () -> Unit
@@ -80,7 +86,19 @@ internal val ScheduleScreen = FC<ScheduleScreenProps> { props ->
                 reason = pending.form.reason
             }
             when (val result = loadSchedulingOptions(props.account)) {
-                is RemoteResult.Success -> options = result.value
+                is RemoteResult.Success -> {
+                    options = result.value
+                    // The booking follows the pre-analysis: it starts on the suggested specialty.
+                    val wanted = props.initialSpecialtyId
+                    val start = when (wanted) {
+                        0 -> null
+                        null -> pending?.suggestions?.firstOrNull()?.specialtyId
+                        else -> wanted
+                    }
+                    if (start != null && result.value.specialties.any { it.id == start }) {
+                        specialtyId = start
+                    }
+                }
                 is RemoteResult.Failed -> error = result.error
             }
         }
@@ -264,6 +282,7 @@ internal val ScheduleScreen = FC<ScheduleScreenProps> { props ->
                         this.reason = reason
                         this.preTriage = preTriage
                         this.attachPreTriage = attachPreTriage
+                        suggestions = preTriage?.suggestions.orEmpty()
                         fieldErrors = invalidFields
                         onSpecialty = ::chooseSpecialty
                         onProfessional = { professionalId = it }

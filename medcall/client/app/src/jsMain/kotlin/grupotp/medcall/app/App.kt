@@ -26,6 +26,7 @@ import grupotp.medcall.app.usecase.session.RefreshAccountUseCase
 import grupotp.medcall.app.usecase.session.RememberSignedInAccountUseCase
 import grupotp.medcall.app.usecase.session.SignOutUseCase
 import grupotp.medcall.common.auth.AuthenticatedAccount
+import grupotp.medcall.common.pretriage.PreTriage
 import grupotp.medcall.common.scheduling.Appointment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -40,6 +41,9 @@ import react.useEffectOnce
 import react.useState
 
 private const val PENDING_SIGN_OUT_RETRY_MS = 30_000L
+
+/** Booking opened with "Escolher outra especialidade": start with no specialty picked. */
+private const val NO_SUGGESTION = 0
 
 internal enum class AppScreen {
     Welcome,
@@ -78,6 +82,10 @@ internal val App = FC<Props> {
     var screen by useState(AppScreen.Welcome)
     var account by useState<AuthenticatedAccount?>(null)
     var booked by useState<Appointment?>(null)
+    var sentPreTriage by useState<PreTriage?>(null)
+    // Specialty the booking starts on: the suggestion the patient picked at the end of the pre-triage.
+    // Zero means "the patient chose to pick another specialty": no suggestion is preselected.
+    var startSpecialty by useState<Int?>(null)
     var settingsTab by useState(SettingsTab.Account)
     val scope = useScreenScope()
     useEffectOnce {
@@ -89,6 +97,11 @@ internal val App = FC<Props> {
                 screen = AppScreen.Home
             }
         }
+    }
+
+    // The suggestion picked at the end of the pre-triage only applies to the booking opened from there.
+    useEffect(screen) {
+        if (screen != AppScreen.Schedule) startSpecialty = null
     }
 
     // Sign-outs made offline reach the server once the device can reach it: tried at start,
@@ -202,6 +215,7 @@ internal val App = FC<Props> {
             }
             screen == AppScreen.Schedule -> ScheduleScreen {
                 this.account = signedIn
+                initialSpecialtyId = startSpecialty
                 onBack = { screen = AppScreen.Home }
                 onBooked = { appointment ->
                     booked = appointment
@@ -217,11 +231,18 @@ internal val App = FC<Props> {
             screen == AppScreen.PreTriage -> PreTriageScreen {
                 this.account = signedIn
                 onBack = { screen = AppScreen.Home }
-                onSent = { screen = AppScreen.PreTriageSuccess }
+                onSent = { sent ->
+                    sentPreTriage = sent
+                    screen = AppScreen.PreTriageSuccess
+                }
                 onSignOut = ::signOut
             }
             screen == AppScreen.PreTriageSuccess -> PreTriageSuccessScreen {
-                onSchedule = { screen = AppScreen.Schedule }
+                preTriage = sentPreTriage
+                onSchedule = { specialtyId ->
+                    startSpecialty = specialtyId ?: NO_SUGGESTION
+                    screen = AppScreen.Schedule
+                }
                 onHome = { screen = AppScreen.Home }
             }
             screen == AppScreen.Appointments -> AppointmentsScreen {
