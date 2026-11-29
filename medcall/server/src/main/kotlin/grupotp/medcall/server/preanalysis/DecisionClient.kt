@@ -45,8 +45,13 @@ class HttpDecisionClient(
             throw DecisionFailure("No answer from the decision model: ${error.javaClass.simpleName}", error)
         }
         if (response.statusCode() !in 200..299) {
-            // The body may echo the request; only the status goes to the log.
-            log.warn("Decision model answered HTTP {}.", response.statusCode())
+            // The body may echo the pre-triage (health data); only the status goes to the log.
+            val hint = when (response.statusCode()) {
+                400, 404 -> " Check JEV_MODEL (${settings.model}) and JEV_DECISIONS_PATH."
+                401, 403 -> " Check JEV_API_KEY."
+                else -> ""
+            }
+            log.warn("Decision model answered HTTP {}.{}", response.statusCode(), hint)
             throw DecisionFailure("Decision model answered HTTP ${response.statusCode()}.")
         }
         return try {

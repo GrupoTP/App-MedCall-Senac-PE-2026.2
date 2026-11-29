@@ -49,6 +49,7 @@ import grupotp.medcall.server.service.SessionService
 import grupotp.medcall.server.security.SessionSettings
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
+import io.ktor.server.application.log
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
@@ -123,7 +124,9 @@ fun Application.configureDatabase() {
     )
     if (environment.config.property("demo.seed").getString().trim().toBoolean()) {
         getKoin().get<DemoSeed>().runIfEmpty(SecretString(environment.config.property("demo.staffPassword").getString()))
-        getKoin().get<DemoPreAnalysisSeed>().runIfEmpty()
+        // Also runs on a database seeded before the pre-analysis existed; it must never stop the start.
+        runCatching { getKoin().get<DemoPreAnalysisSeed>().runIfEmpty() }
+            .onFailure { log.warn("Demo pre-analyses were not created.", it) }
     }
     // Outbox → bus → webhooks; runs while the application runs.
     getKoin().get<IntegrationService>().start(this)

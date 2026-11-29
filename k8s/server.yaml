@@ -52,6 +52,17 @@ spec:
             - name: MEDCALL_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef: { name: medcall-admin-bootstrap, key: MEDCALL_ADMIN_PASSWORD }
+            # Pré-análise da pré-triagem pelo modelo Jev, via LiteLLM. O Secret medcall-jev é opcional:
+            # sem ele o servidor sobe igual e a pré-triagem funciona sem sugestões.
+            - name: JEV_BASE_URL
+              valueFrom:
+                secretKeyRef: { name: medcall-jev, key: JEV_BASE_URL, optional: true }
+            - name: JEV_API_KEY
+              valueFrom:
+                secretKeyRef: { name: medcall-jev, key: JEV_API_KEY, optional: true }
+            - name: JEV_MODEL
+              valueFrom:
+                secretKeyRef: { name: medcall-jev, key: JEV_MODEL, optional: true }
             - name: JAVA_OPTS
               value: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
           resources:

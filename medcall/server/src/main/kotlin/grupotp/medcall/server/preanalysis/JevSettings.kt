@@ -21,7 +21,10 @@ data class JevSettings(
     val enabled: Boolean get() = endpoint != null
 
     companion object {
-        val DISABLED = JevSettings(null, SecretString(""), "", Duration.ofSeconds(1))
+        /** Name of Jev in the LiteLLM proxy (OpenRouter's slug), used when `JEV_MODEL` is blank. */
+        const val DEFAULT_MODEL = "typesafe/jev-1.14"
+
+        val DISABLED = JevSettings(null, SecretString(""), DEFAULT_MODEL, Duration.ofSeconds(1))
 
         fun from(config: ApplicationConfig): JevSettings {
             val baseUrl = config.property("preAnalysis.baseUrl").getString().trim().trimEnd('/')
@@ -37,7 +40,7 @@ data class JevSettings(
             return JevSettings(
                 endpoint = endpoint,
                 apiKey = SecretString(config.property("preAnalysis.apiKey").getString().trim()),
-                model = config.property("preAnalysis.model").getString().trim(),
+                model = config.property("preAnalysis.model").getString().trim().ifEmpty { DEFAULT_MODEL },
                 timeout = Duration.ofMillis(timeoutMillis),
             )
         }

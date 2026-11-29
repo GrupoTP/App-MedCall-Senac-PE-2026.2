@@ -77,31 +77,26 @@ class DemoPreAnalysisSeed(
         } + unbooked(now, specialties)
         rows.chunked(BATCH).forEach { chunk ->
             transaction(database) {
+                // A batch insert needs the same columns in every row, so each one sets all of them.
                 PreAnalysesTable.batchInsert(chunk) { r ->
+                    val done = !r.failed
+                    val probabilities = probabilities(r.level)
+                    val review = r.review?.takeIf { done }
                     this[PreAnalysesTable.preTriage] = r.preTriageId
                     this[PreAnalysesTable.createdAt] = r.createdAt + 1.minutes
-                    this[PreAnalysesTable.latencyMillis] = 250L + random.nextInt(650)
-                    if (r.failed) {
-                        this[PreAnalysesTable.status] = PreAnalysesTable.FAILED
-                        this[PreAnalysesTable.suggestions] = "[]"
-                        this[PreAnalysesTable.riskProbabilities] = "[]"
-                        this[PreAnalysesTable.error] = "timeout"
-                    } else {
-                        this[PreAnalysesTable.status] = PreAnalysesTable.DONE
-                        this[PreAnalysesTable.model] = MODEL
-                        this[PreAnalysesTable.suggestions] = json.encodeToString(r.suggestions)
-                        this[PreAnalysesTable.topSpecialty] = r.suggestions.first().specialtyId
-                        this[PreAnalysesTable.topProbability] = r.suggestions.first().probability
-                        this[PreAnalysesTable.riskLevel] = r.level.wireName()
-                        val probabilities = probabilities(r.level)
-                        this[PreAnalysesTable.riskConfidence] = probabilities.first { it.level == r.level }.probability
-                        this[PreAnalysesTable.riskProbabilities] = json.encodeToString(probabilities)
-                        r.review?.let { (level, reviewer) ->
-                            this[PreAnalysesTable.reviewedLevel] = level.wireName()
-                            this[PreAnalysesTable.reviewedBy] = reviewer
-                            this[PreAnalysesTable.reviewedAt] = r.createdAt + (30 + random.nextInt(60 * 24)).minutes
-                        }
-                    }
+                    this[PreAnalysesTable.latencyMillis] = if (done) 250L + random.nextInt(650) else 8000L
+                    this[PreAnalysesTable.status] = if (done) PreAnalysesTable.DONE else PreAnalysesTable.FAILED
+                    this[PreAnalysesTable.model] = if (done) MODEL else ""
+                    this[PreAnalysesTable.error] = if (done) "" else "timeout"
+                    this[PreAnalysesTable.suggestions] = if (done) json.encodeToString(r.suggestions) else "[]"
+                    this[PreAnalysesTable.topSpecialty] = if (done) r.suggestions.first().specialtyId else null
+                    this[PreAnalysesTable.topProbability] = if (done) r.suggestions.first().probability else null
+                    this[PreAnalysesTable.riskLevel] = if (done) r.level.wireName() else null
+                    this[PreAnalysesTable.riskConfidence] = if (done) probabilities.first { it.level == r.level }.probability else null
+                    this[PreAnalysesTable.riskProbabilities] = if (done) json.encodeToString(probabilities) else "[]"
+                    this[PreAnalysesTable.reviewedLevel] = review?.first?.wireName()
+                    this[PreAnalysesTable.reviewedBy] = review?.second
+                    this[PreAnalysesTable.reviewedAt] = review?.let { r.createdAt + (30 + random.nextInt(60 * 24)).minutes }
                 }
             }
         }
