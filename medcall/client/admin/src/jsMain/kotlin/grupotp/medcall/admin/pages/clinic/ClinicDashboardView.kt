@@ -132,6 +132,9 @@ fun ChildrenBuilder.clinicDashboardBody(data: ClinicDashboard, pendingHref: Stri
         }
     }
 
+    // Question 4: the pre-analysis made by the Jev model.
+    preAnalysisSection(data.preAnalysis, platform = false)
+
     card(
         title = "Evolução diária",
         question = "Agendamentos recebidos por dia de agendamento (C01) e faltas por dia de consulta (C07).",

@@ -14,6 +14,7 @@ import grupotp.medcall.admin.ui.errorAlert
 import grupotp.medcall.admin.ui.idFilter
 import grupotp.medcall.admin.ui.loading
 import grupotp.medcall.admin.ui.localToday
+import grupotp.medcall.admin.ui.riskBadge
 import grupotp.medcall.admin.ui.statusBadge
 import grupotp.medcall.common.clinic.ClinicAppointment
 import grupotp.medcall.common.clinic.ClinicCatalog
@@ -158,7 +159,7 @@ val ClinicAgendaPage = FC {
     }
 
     when (val open = dialog) {
-        is Dialog.Detail -> DetailDialog { id = open.id; onClose = { dialog = null } }
+        is Dialog.Detail -> DetailDialog { id = open.id; onClose = { dialog = null }; onChanged = { reload++ } }
         is Dialog.Decline -> DeclineDialog {
             appointment = open.appointment
             onClose = { dialog = null }
@@ -218,6 +219,9 @@ private fun ChildrenBuilder.agendaTable(
                                 if (appointment.hasPreTriage) {
                                     span { className = ClassName("badge text-bg-info ms-2"); title = "O paciente preencheu a pré-triagem"; +"pré-triagem" }
                                 }
+                            }
+                            appointment.riskLevel?.let { level ->
+                                div { className = ClassName("mt-1"); riskBadge(level, appointment.riskReviewed, short = true) }
                             }
                             // On phones the professional column is hidden: show it here.
                             div { className = ClassName("small text-secondary d-md-none"); +"${appointment.professionalName} · ${appointment.specialtyName}" }

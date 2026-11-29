@@ -106,5 +106,18 @@ h1, h2, h3, h4, h5, .brand-text, .info-box-number, .kpi-value { font-family: "Po
 .empty-state i { font-size: 2rem; display: block; margin-bottom: .5rem; color: #94a3b8; }
 .toast-area { position: fixed; right: 1rem; bottom: 1rem; z-index: 1100; display: flex; flex-direction: column; gap: .5rem; max-width: 360px; }
 .nav-badge { margin-left: auto; }
+.risk-badge { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; font-size: .78rem; padding: .3em .7em; border-radius: 999px; white-space: nowrap; }
+.risk-badge::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
+.risk-red { background: #fee2e2; color: #b91c1c; }
+.risk-orange { background: #ffedd5; color: #c2410c; }
+.risk-yellow { background: #fef9c3; color: #854d0e; }
+.risk-green { background: #dcfce7; color: #15803d; }
+.risk-blue { background: #dbeafe; color: #1d4ed8; }
+.risk-panel { border: 1px solid #e8eef5; border-radius: .75rem; padding: 1rem; background: #fbfdff; }
+.risk-bar { display: grid; grid-template-columns: 7.5rem 1fr 3.2rem; align-items: center; gap: .5rem; font-size: .82rem; }
+.risk-bar .track { height: .55rem; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+.risk-bar .fill { height: 100%; border-radius: 999px; }
+.risk-levels { display: flex; flex-wrap: wrap; gap: .4rem; }
+.risk-levels .btn { --bs-btn-padding-y: .2rem; --bs-btn-padding-x: .6rem; --bs-btn-font-size: .8rem; }
 @media (max-width: 575.98px) { .kpi-box .kpi-value { font-size: 1.35rem; } .app-content-header h3 { font-size: 1.25rem; } }
 """

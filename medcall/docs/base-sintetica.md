@@ -35,6 +35,10 @@ Cada pergunta da apresentação tem um padrão para o filtro revelar:
 2. **A recepção da Clínica Boa Vista ficou lenta.** Até três semanas atrás, a mediana até a primeira resposta era de cerca de 3 h; nas últimas três semanas, cerca de 16 h. Compare "Últimos 7 dias" com "Últimos 90 dias" no gráfico 2. A Teleconsulta Manaus é lenta o tempo todo (mediana de cerca de 30 h), o que aparece no ranking do Painel MedCall.
 3. **Mais faltas na segunda de manhã.** A chance de falta é de 27% na segunda de manhã, 15% na sexta à tarde e 8% nos outros turnos.
 
+A pré-análise com IA tem um quarto padrão, gerado à parte (`DemoPreAnalysisSeed`, com semente própria, para os números acima não mudarem). Ela também roda num banco que já tinha a base, desde que a tabela `pre_analyses` esteja vazia:
+
+4. **Psiquiatria e Ginecologia têm demanda sem vaga.** Além das pré-triagens dos agendamentos, a base tem 160 pré-triagens dos últimos 90 dias que nunca viraram agendamento, 70% delas com Psiquiatria ou Ginecologia como primeira sugestão. No Painel MedCall, o gráfico M13 mostra as duas na frente. Nas pré-triagens com agendamento, cerca de 80% marcaram na especialidade sugerida, cerca de 60% das consultas confirmadas foram revisadas pela clínica e ela manteve o nível da IA em cerca de 84% delas. Cerca de 3% das tentativas aparecem como falha (M11).
+
 Também há: 7% de cancelamentos pelo paciente, 5% de recusas pela clínica e cobertura do registro de comparecimento de 93% (Boa Vista), 86% (Derby) e 72% (Manaus).
 
 ## Exportação (CSV)
@@ -59,6 +63,10 @@ No Portal da Clínica, **Indicadores › Exportar base (CSV)** baixa os agendame
 | `cancelado_pelo_paciente` | `sim`/`nao` | Se o paciente cancelou (base do C06) |
 | `tem_pre_triagem` | `sim`/`nao` | Se o agendamento veio com pré-triagem (base do M06) |
 | `antecedencia_dias` | decimal | Dias entre o agendamento e a consulta (base do C08) |
+| `especialidade_sugerida` | texto | Especialidade que a pré-análise do Jev pôs em primeiro, ou vazio (base do C13) |
+| `prob_especialidade_sugerida` | decimal | Probabilidade dessa sugestão, em % |
+| `risco_sugerido` | texto | Nível que o modelo sugeriu: `vermelho`, `laranja`, `amarelo`, `verde`, `azul` ou vazio (base do C11) |
+| `risco_revisado` | texto | Nível que a clínica decidiu, quando revisou (base do C12) |
 
 O arquivo traz os agendamentos com **consulta ou agendamento** no período, então tem um pouco mais de linhas que o C01.
 
