@@ -129,7 +129,7 @@ El detalle de módulos, modo sin conexión, zona horaria de la clínica y variab
 - Cuenta: perfil, consentimiento de notificaciones, cambio de contraseña y pedido de eliminación.
 - Pantalla de política de privacidad.
 
-El preanálisis de riesgo del panel de la clínica está especificado y todavía no está en este código. Solo la clínica y el profesional deben ver el nivel. El paciente no. La decisión es del profesional. Fuente de la especificación: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). Las normas del Ministerio de Salud y del CFM exigen acogida con clasificación de riesgo y no imponen un protocolo único. Manchester entra como referencia. [Publicación del Ministerio de Salud](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
+El preanálisis de riesgo por IA está implementado de forma condicional en el panel de la clínica. Cuando `JEV_BASE_URL` está configurada, el modelo sugiere la especialidad y un nivel de riesgo de referencia del Protocolo de Manchester. Solo la clínica y el profesional ven el nivel, no el paciente. La decisión final es del profesional. Si el modelo está desactivado o no disponible, el pretriaje continúa sin sugerencia. Fuente de la especificación: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). Las normas del Ministerio de Salud y del CFM exigen acogida con clasificación de riesgo y no imponen un protocolo único. Manchester entra como referencia. [Publicación del Ministerio de Salud](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
 
 ## API
 
@@ -150,8 +150,8 @@ Contraseña con PBKDF2-HMAC-SHA256, 600.000 iteraciones. Fuente del formato: [me
 
 `/admin/` en el mismo host no es la aplicación del paciente. Hay dos portales en `medcall/client/admin`, publicados en la imagen web:
 
-- Portal de la clínica: el administrador ve indicadores, equipo, integraciones y el registro de acciones. La recepcionista confirma, rechaza, reprograma y registra la asistencia en la agenda.
-- Panel de control MedCall: indicadores de la plataforma y de cada clínica, y el registro de clínicas, profesionales, usuarios de la clínica, integraciones y registro de acciones. Esas rutas no devuelven un dato individual de paciente.
+- Portal de la clínica: el administrador ve KPIs de la clínica, incluidos agenda, confirmación, cancelación, inasistencia, asistencia y preanálisis, además del equipo, las integraciones y el registro de acciones. La recepcionista confirma, rechaza, reprograma y registra la asistencia en la agenda.
+- Panel de control MedCall: KPIs agregados de la plataforma y de cada clínica, rankings y detalles por clínica, además del registro de clínicas, profesionales, usuarios de la clínica, integraciones y registro de acciones. Esas rutas no devuelven un dato individual de paciente.
 
 Los dos cargan el mismo AccessAbility Widget del archivo `medcall/client/accessability-widget.version`.
 
@@ -180,7 +180,7 @@ Operaciones publicadas: `GET /appointments` lista las citas. `POST /appointments
 
 La entrega obligatoria de Coding Mobile del profesor Ícaro Ferreira pide React Native con Expo, las pantallas principales, navegación, la función principal de la PWA, al menos tres recursos de la etapa 2, pruebas y el paquete con README, capturas, video y GitHub. Fuente: PDF de la entrega final, 18 de noviembre de 2026.
 
-Fuera de esa lista, MedCall tiene el AccessAbility Widget en la aplicación y en los dos paneles, el portal de la clínica y el panel de control, la API pública, la recuperación de contraseña y las citas ya marcadas visibles sin internet. Cámara, geolocalización y notificaciones push no están implementadas. El preanálisis de riesgo por IA no está implementado.
+Fuera de esa lista, MedCall tiene el AccessAbility Widget en la aplicación y en los dos paneles, el portal de la clínica y el panel de control con KPIs, la API pública, la recuperación de contraseña, las citas ya marcadas visibles sin internet y el preanálisis de riesgo por IA condicionado al servicio Jev. Cámara, geolocalización y notificaciones push no están implementadas.
 
 ## Arquitectura
 

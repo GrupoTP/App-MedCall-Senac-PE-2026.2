@@ -129,7 +129,7 @@ O detalhe de módulos, offline, fuso da clínica e variáveis está em [medcall/
 - Conta: perfil, consentimento de notificações, troca de senha e pedido de exclusão.
 - Tela de política de privacidade.
 
-A pré-análise de risco por IA, no dashboard da clínica, está especificada e ainda não está neste código. Só clínica e profissional devem ver o nível. O paciente não. A decisão é do profissional. Fonte da especificação: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). As normas do Ministério da Saúde e do CFM exigem acolhimento com classificação de risco e não impõem um protocolo único. Manchester entra como referência. [Publicação do Ministério da Saúde](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
+A pré-análise de risco por IA está implementada de forma condicional no dashboard da clínica. Quando `JEV_BASE_URL` está configurada, o modelo sugere a especialidade e o nível de risco de referência do Protocolo de Manchester. Só clínica e profissional veem o nível, o paciente não. A decisão final é do profissional. Se o modelo estiver desligado ou indisponível, a pré-triagem continua normalmente, sem sugestão. Fonte da especificação: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). As normas do Ministério da Saúde e do CFM exigem acolhimento com classificação de risco e não impõem um protocolo único. Manchester entra como referência. [Publicação do Ministério da Saúde](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
 
 ## API
 
@@ -150,8 +150,8 @@ Senha com PBKDF2-HMAC-SHA256, 600.000 iterações. Fonte do formato: [medcall/RE
 
 `/admin/` no mesmo host não é o aplicativo do paciente. São dois portais, no módulo `medcall/client/admin`, publicados na imagem web:
 
-- Portal da Clínica: o administrador vê indicadores, equipe, integrações e o registro de ações. A recepcionista confirma, recusa, remarca e registra comparecimento na agenda.
-- Painel de Controle MedCall: indicadores da plataforma e de cada clínica, cadastro de clínicas, profissionais, usuários da clínica, integrações e registro de ações. As rotas desse painel não devolvem dado individual de paciente.
+- Portal da Clínica: o administrador vê KPIs da clínica, incluindo agenda, confirmação, cancelamento, falta, comparecimento e pré-análise, além de equipe, integrações e registro de ações. A recepcionista confirma, recusa, remarca e registra comparecimento na agenda.
+- Painel de Controle MedCall: KPIs agregados da plataforma e de cada clínica, ranking e detalhes por clínica, além de cadastro de clínicas, profissionais, usuários da clínica, integrações e registro de ações. As rotas desse painel não devolvem dado individual de paciente.
 
 Os dois carregam o mesmo AccessAbility Widget do arquivo `medcall/client/accessability-widget.version`.
 
@@ -180,7 +180,7 @@ Operações publicadas: `GET /appointments` lista os agendamentos. `POST /appoin
 
 A entrega obrigatória de Coding Mobile do Prof. Ícaro Ferreira pede React Native com Expo, as telas principais, navegação, a funcionalidade principal do PWA, pelo menos três recursos da tabela da etapa 2, testes e o pacote com README, capturas, vídeo e GitHub. Fonte: PDF da entrega final, 18 de novembro de 2026.
 
-O que fica fora da entrega obrigatória de Coding Mobile do Prof. Ícaro Ferreira: o AccessAbility Widget no app e nos dois painéis, o Portal da Clínica e o Painel de Controle, a API pública, a recuperação de senha e as consultas já marcadas visíveis sem internet. Câmera, geolocalização e notificações push não estão implementadas. A pré-análise de risco por IA não está implementada.
+O que fica fora da entrega obrigatória de Coding Mobile do Prof. Ícaro Ferreira: o AccessAbility Widget no app e nos dois painéis, o Portal da Clínica e o Painel de Controle com KPIs, a API pública, a recuperação de senha, as consultas já marcadas visíveis sem internet e a pré-análise de risco por IA condicional ao serviço Jev. Câmera, geolocalização e notificações push não estão implementadas.
 
 ## Arquitetura
 

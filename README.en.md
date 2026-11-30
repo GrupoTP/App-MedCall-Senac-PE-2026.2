@@ -129,7 +129,7 @@ Modules, offline behavior, clinic time zones, and environment variables are in [
 - Account: profile, notification consent, password change, and a deletion request.
 - Privacy policy screen.
 
-The clinic dashboard with AI risk pre-analysis is specified and is not in this code. Only the clinic and the professional should see the level. The patient should not. The professional decides. Spec: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). Brazilian Ministry of Health and CFM rules require risk classification at reception and do not mandate one protocol. Manchester is the reference. [Ministry publication](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
+AI risk pre-analysis is conditionally implemented in the clinic dashboard. When `JEV_BASE_URL` is configured, the model suggests a specialty and a reference risk level from the Manchester Triage System. Only the clinic and the professional see the level, not the patient. The professional makes the final decision. If the model is disabled or unavailable, pre-screening continues without a suggestion. Spec: [SPM-A-139](https://grupotp.youtrack.cloud/articles/SPM-A-139/Pre-analise-de-risco-Feita-por-AI). Brazilian Ministry of Health and CFM rules require risk classification at reception and do not mandate one protocol. Manchester is the reference. [Ministry publication](https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_classificaao_risco_servico_urgencia.pdf).
 
 ## API
 
@@ -150,8 +150,8 @@ Passwords use PBKDF2-HMAC-SHA256, 600,000 iterations. Format source: [medcall/RE
 
 `/admin/` on the same host is not the patient app. Two portals live in `medcall/client/admin` and ship in the web image:
 
-- Clinic portal: the administrator sees indicators, the team, integrations, and the action log. The receptionist confirms, declines, reschedules, and records attendance on the agenda.
-- MedCall control panel: platform and per-clinic indicators, plus clinics, professionals, clinic users, integrations, and the action log. Those routes do not return an individual patient record.
+- Clinic portal: the administrator sees clinic KPIs, including scheduling, confirmation, cancellation, no-show, attendance, and pre-analysis, plus the team, integrations, and the action log. The receptionist confirms, declines, reschedules, and records attendance on the agenda.
+- MedCall control panel: aggregated platform and per-clinic KPIs, rankings, and clinic details, plus clinics, professionals, clinic users, integrations, and the action log. Those routes do not return an individual patient record.
 
 Both load the same AccessAbility Widget named in `medcall/client/accessability-widget.version`.
 
@@ -180,7 +180,7 @@ Published operations: `GET /appointments` lists appointments. `POST /appointment
 
 Professor Ícaro Ferreira's required mobile delivery asks for React Native with Expo, the main screens, navigation, the main feature of the PWA, at least three resources from stage 2, tests, and the package with README, screenshots, a video and GitHub. Source: the final delivery PDF, 18 November 2026.
 
-Outside that required list, MedCall has the AccessAbility Widget on the app and both panels, the clinic portal and the MedCall control panel, the public API, password recovery, and already booked appointments visible without internet. Camera, geolocation and push notifications are not implemented. The AI risk pre-analysis is not implemented.
+Outside that required list, MedCall has the AccessAbility Widget on the app and both panels, the clinic portal and the MedCall control panel with KPIs, the public API, password recovery, already booked appointments visible without internet, and AI risk pre-analysis conditional on the Jev service. Camera, geolocation and push notifications are not implemented.
 
 ## Architecture
 
