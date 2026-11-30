@@ -176,6 +176,12 @@ This API is for the clinic's own system, so it can answer appointments made in t
 
 Published operations: `GET /appointments` lists appointments. `POST /appointments/{id}/confirm` confirms one. `POST /appointments/{id}/decline` declines or cancels. `POST /appointments/{id}/reschedule` moves it and leaves it confirmed. `POST /appointments/{id}/attendance` records attendance or a no-show. Screenshots of that page are in the V8 requirements document.
 
+## Beyond the mobile coding assignment
+
+Professor Ícaro Ferreira's required mobile delivery asks for React Native with Expo, the main screens, navigation, the main feature of the PWA, at least three resources from stage 2, tests, and the package with README, screenshots, a video and GitHub. Source: the final delivery PDF, 18 November 2026.
+
+Outside that required list, MedCall has the AccessAbility Widget on the app and both panels, the clinic portal and the MedCall control panel, the public API, password recovery, and already booked appointments visible without internet. Camera, geolocation and push notifications are not implemented. The AI risk pre-analysis is not implemented.
+
 ## Architecture
 
 ```text

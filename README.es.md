@@ -176,6 +176,12 @@ Esa API es del sistema de la clínica, para responder a las citas hechas en la a
 
 Operaciones publicadas: `GET /appointments` lista las citas. `POST /appointments/{id}/confirm` confirma. `POST /appointments/{id}/decline` rechaza o cancela. `POST /appointments/{id}/reschedule` reprograma y deja la cita confirmada. `POST /appointments/{id}/attendance` registra asistencia o falta. Las capturas de esa página están en la documentación de requisitos V8.
 
+## Fuera de la entrega de Coding Mobile
+
+La entrega obligatoria de Coding Mobile del profesor Ícaro Ferreira pide React Native con Expo, las pantallas principales, navegación, la función principal de la PWA, al menos tres recursos de la etapa 2, pruebas y el paquete con README, capturas, video y GitHub. Fuente: PDF de la entrega final, 18 de noviembre de 2026.
+
+Fuera de esa lista, MedCall tiene el AccessAbility Widget en la aplicación y en los dos paneles, el portal de la clínica y el panel de control, la API pública, la recuperación de contraseña y las citas ya marcadas visibles sin internet. Cámara, geolocalización y notificaciones push no están implementadas. El preanálisis de riesgo por IA no está implementado.
+
 ## Arquitectura
 
 ```text

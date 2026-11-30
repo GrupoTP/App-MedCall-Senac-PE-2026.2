@@ -176,6 +176,12 @@ Essa API é do sistema da clínica, para responder aos agendamentos feitos no ap
 
 Operações publicadas: `GET /appointments` lista os agendamentos. `POST /appointments/{id}/confirm` confirma. `POST /appointments/{id}/decline` recusa ou cancela. `POST /appointments/{id}/reschedule` remarca e deixa confirmado. `POST /appointments/{id}/attendance` registra comparecimento ou falta. Os prints dessa página estão na documentação de requisitos V8.
 
+## Diferenciais fora da entrega de Coding Mobile
+
+A entrega obrigatória de Coding Mobile do Prof. Ícaro Ferreira pede React Native com Expo, as telas principais, navegação, a funcionalidade principal do PWA, pelo menos três recursos da tabela da etapa 2, testes e o pacote com README, capturas, vídeo e GitHub. Fonte: PDF da entrega final, 18 de novembro de 2026.
+
+O que fica fora da entrega obrigatória de Coding Mobile do Prof. Ícaro Ferreira: o AccessAbility Widget no app e nos dois painéis, o Portal da Clínica e o Painel de Controle, a API pública, a recuperação de senha e as consultas já marcadas visíveis sem internet. Câmera, geolocalização e notificações push não estão implementadas. A pré-análise de risco por IA não está implementada.
+
 ## Arquitetura
 
 ```text
