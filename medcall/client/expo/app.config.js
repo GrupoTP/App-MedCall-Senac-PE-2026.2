@@ -10,7 +10,7 @@ const accessabilityWidgetVersion = fs
   .readFileSync(path.join(__dirname, "../accessability-widget.version"), "utf8")
   .trim();
 const accessabilityWidgetUrl =
-  "https://cdn.jsdelivr.net/gh/thaynabds/accessability-widget@" +
+  "https://cdn.jsdelivr.net/npm/@thaynabds/accessability-widget@" +
   accessabilityWidgetVersion +
   "/src/accessability-widget.js";
 
