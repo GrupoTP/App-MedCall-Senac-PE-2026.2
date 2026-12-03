@@ -41,6 +41,10 @@ All of them exist on the live app and hold no real data.
 | [System admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | MedCall team (Control Panel) | `medcall@demo.medcall.dev` | `medcall-demo` |
 | [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Administrator of Clínica Boa Vista | `admin.boavista@demo.medcall.dev` | `medcall-demo` |
 | [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Reception of Clínica Boa Vista | `recepcao.boavista@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Administrator of Policlínica Derby | `admin.derby@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Reception of Policlínica Derby | `recepcao.derby@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Administrator of Teleconsulta Manaus | `admin.manaus@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Reception of Teleconsulta Manaus | `recepcao.manaus@demo.medcall.dev` | `medcall-demo` |
 
 The `@demo.medcall.dev` accounts are demo accounts that anyone can use. They show every panel and can use the agenda, but only with the fictitious patients. Passwords, users, clinics, professionals, specialties, integrations and the CSV export are blocked. So nobody locks the account for the next visitor or sees a real person's data. The rule is in `medcall/server/src/main/kotlin/grupotp/medcall/server/security/DemoAccess.kt`.
 
