@@ -22,7 +22,7 @@ Todos los derechos reservados. El uso de este código queda limitado a Polyana F
 
 ![Suite](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml/badge.svg)
 <!-- test-badge:start -->
-![Pruebas](https://img.shields.io/badge/pruebas-169%20ok-1E6B5E)
+![Pruebas](https://img.shields.io/badge/pruebas-176%20ok-1E6B5E)
 <!-- test-badge:end -->
 
 > MedCall no hace diagnóstico médico y no sustituye la atención profesional. En una emergencia, llama al 192 (SAMU). Ese texto está en el componente `ClinicalDisclaimer`.
@@ -110,13 +110,13 @@ No hay un plazo aparte en el aparato. El servidor cierra la sesión después de 
 
 | Resultado | Cantidad |
 |---|---|
-| Pruebas ejecutadas | 169 |
+| Pruebas ejecutadas | 176 |
 | Fallos | 0 |
 | Errores | 0 |
 | Omitidas | 2 |
-| De las ejecutadas, verificaciones de configuración | 3 (0 com falha) |
+| De las ejecutadas, verificaciones de configuración | 4 (0 com falha) |
 
-Los números salen de los informes XML de Gradle, en las carpetas de `common`, `server`, `client/app` y `client/worker`, y del informe de `node scripts/run-checks.mjs`, que ejecuta cada `scripts/verify-*.mjs` (misma versión y mismo hash del widget en todas las plataformas, hash igual al de la CDN, buzón sin contraseña). Las pruebas de `common` entran dos veces cuando corren en la JVM y en JavaScript. El workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) escribe esta tabla y una línea en [TESTES.md](TESTES.md) después de cada ejecución en main, con o sin fallos. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47037301259. Commit: `e8b22a5bf8f327609bfea6c661ed6eff01a96edc`. Si hay un fallo, el nombre de la prueba queda en TESTES.md.
+Los números salen de los informes XML de Gradle, en las carpetas de `common`, `server`, `client/app` y `client/worker`, y del informe de `node scripts/run-checks.mjs`, que ejecuta cada `scripts/verify-*.mjs` (misma versión y mismo hash del widget en todas las plataformas, hash igual al de la CDN, buzón sin contraseña). Las pruebas de `common` entran dos veces cuando corren en la JVM y en JavaScript. El workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) escribe esta tabla y una línea en [TESTES.md](TESTES.md) después de cada ejecución en main, con o sin fallos. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47178846500. Commit: `b67403b70728d74adacaebe787591217ea0f3222`. Si hay un fallo, el nombre de la prueba queda en TESTES.md.
 <!-- test-results:end -->
 
 ## Qué hay en este repositorio
