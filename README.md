@@ -22,7 +22,7 @@ Todos os direitos reservados. O uso deste código é exclusivo de Polyana Fontes
 
 ![Suíte](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml/badge.svg)
 <!-- test-badge:start -->
-![Testes](https://img.shields.io/badge/testes-166%20passando-1E6B5E)
+![Testes](https://img.shields.io/badge/testes-169%20passando-1E6B5E)
 <!-- test-badge:end -->
 
 > A MedCall não realiza diagnóstico médico e não substitui atendimento profissional. Em emergência, ligue 192 (SAMU). O texto está no componente `ClinicalDisclaimer`.
@@ -104,12 +104,13 @@ Não há prazo separado no aparelho. O servidor encerra a sessão depois de `SES
 
 | Resultado | Quantidade |
 |---|---|
-| Testes executados | 166 |
+| Testes executados | 169 |
 | Falhas | 0 |
 | Erros | 0 |
 | Ignorados | 2 |
+| Das execuções, verificações de configuração | 3 (0 com falha) |
 
-Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47028240114. Commit: `63588bde2e5b27b3c4f801c9fdc535375de157a2`. Quando há falha, o nome do teste fica em TESTES.md.
+Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`, e do relatório de `node scripts/run-checks.mjs`, que roda cada `scripts/verify-*.mjs` (mesma versão e mesmo hash do widget em todas as plataformas, hash igual ao da CDN, caixa de e-mail sem senha). Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47037301259. Commit: `e8b22a5bf8f327609bfea6c661ed6eff01a96edc`. Quando há falha, o nome do teste fica em TESTES.md.
 <!-- test-results:end -->
 
 ## O que está neste repositório

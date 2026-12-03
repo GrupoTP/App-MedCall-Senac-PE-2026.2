@@ -22,7 +22,7 @@ All rights reserved. Use of this code is limited to Polyana Fontes and Thayná B
 
 ![Suite](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml/badge.svg)
 <!-- test-badge:start -->
-![Tests](https://img.shields.io/badge/tests-166%20passing-1E6B5E)
+![Tests](https://img.shields.io/badge/tests-169%20passing-1E6B5E)
 <!-- test-badge:end -->
 
 > MedCall does not diagnose and does not replace professional care. In an emergency, call 192 (SAMU). That text lives in `ClinicalDisclaimer`.
@@ -104,12 +104,13 @@ Last run on 3 December 2026, with the command in [Run](#run).
 
 | Result | Count |
 |---|---|
-| Tests run | 166 |
+| Tests run | 169 |
 | Failures | 0 |
 | Errors | 0 |
 | Skipped | 2 |
+| Of the runs, configuration checks | 3 (0 com falha) |
 
-The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`. `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47028240114. Commit: `63588bde2e5b27b3c4f801c9fdc535375de157a2`. A failed test is named in TESTES.md.
+The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`, and from the report of `node scripts/run-checks.mjs`, which runs each `scripts/verify-*.mjs` (same widget version and hash on every platform, hash equal to the CDN file, mailbox without a password). `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47037301259. Commit: `e8b22a5bf8f327609bfea6c661ed6eff01a96edc`. A failed test is named in TESTES.md.
 <!-- test-results:end -->
 
 ## What this repository contains
