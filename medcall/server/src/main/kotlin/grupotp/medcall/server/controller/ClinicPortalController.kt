@@ -1,5 +1,6 @@
 package grupotp.medcall.server.controller
 
+import grupotp.medcall.server.security.isDemoEmail
 import grupotp.medcall.common.api.ErrorCode
 import grupotp.medcall.common.clinic.AttendanceRequest
 import grupotp.medcall.common.clinic.DeclineRequest
@@ -112,6 +113,7 @@ fun Application.configureClinicPortalController() {
             post("/appointments/{id}/risk-review") {
                 val clinicId = call.staffClinicId
                 val id = call.idParameter() ?: return@post call.respondError(HttpStatusCode.NotFound, ErrorCode.APPOINTMENT_NOT_FOUND)
+                if (call.hiddenFromDemo(agenda, id)) return@post call.respondError(HttpStatusCode.NotFound, ErrorCode.RISK_ASSESSMENT_NOT_FOUND)
                 val level = call.receive<RiskReviewRequest>().level
                 val reviewed = preAnalyses.review(clinicId, id, level, call.staff.staffId, clock.instant().toKotlinInstant())
                 val assessment = if (reviewed) agenda.detail(clinicId, id)?.riskAssessment else null
@@ -147,7 +149,7 @@ fun Application.configureClinicPortalController() {
                 call.respondText(csv, ContentType.Text.CSV.withCharset(Charsets.UTF_8))
             }
             get("/users") {
-                call.respond(staffService.clinicTeam(call.staffClinicId))
+                call.respond(staffService.clinicTeam(call.staffClinicId).filter { !call.staff.demo || isDemoEmail(it.email) })
             }
             post("/users") {
                 val result = staffService.createClinicUser(call.staff, call.staffClinicId, call.receive<CreateStaffUserRequest>())
@@ -163,14 +165,31 @@ fun Application.configureClinicPortalController() {
                 call.respondResult(staffService.resetPassword(call.staff, call.staffClinicId, id), ErrorCode.USER_NOT_FOUND)
             }
             get("/audit") {
-                call.respond(audit.list(call.staffClinicId, limit = 100))
+                call.respond(audit.list(call.staffClinicId, limit = 100, demoActorsOnly = call.staff.demo))
             }
         }
     }
 }
 
+/**
+ * True when a demo account asks for an appointment of a real patient: the answer is then 404, as
+ * if it did not exist (see DemoAccess.kt).
+ */
+private fun ApplicationCall.hiddenFromDemo(agenda: ClinicAgendaService, id: Int): Boolean =
+    staff.demo && id !in agenda.demoAppointments(staffClinicId, listOf(id))
+
 private fun Route.agendaRoutes(agenda: ClinicAgendaService) {
     fun ApplicationCall.actor() = Actor(EventOrigin.ClinicPortal, staffUserId = staff.staffId)
+
+    /** The id of the route, or null after answering 404 (missing id, or a real patient for a demo account). */
+    suspend fun ApplicationCall.visibleId(): Int? {
+        val id = idParameter()
+        if (id == null || hiddenFromDemo(agenda, id)) {
+            respondAgenda(AgendaResult.NotFound)
+            return null
+        }
+        return id
+    }
 
     get("/appointments") {
         val clinicId = call.staffClinicId
@@ -193,33 +212,39 @@ private fun Route.agendaRoutes(agenda: ClinicAgendaService) {
             specialtyId = call.intQuery("specialtyId"),
             attendanceMissing = call.request.queryParameters["attendance"] == "missing",
         )
-        call.respond(agenda.list(clinicId, filter))
+        val appointments = agenda.list(clinicId, filter)
+        if (call.staff.demo) {
+            val demo = agenda.demoAppointments(clinicId, appointments.map { it.id })
+            call.respond(appointments.filter { it.id in demo })
+        } else {
+            call.respond(appointments)
+        }
     }
     get("/appointments/pending-count") {
         call.respond(buildJsonObject { put("pending", agenda.pendingCount(call.staffClinicId)) })
     }
     get("/appointments/{id}") {
-        val detail = call.idParameter()?.let { agenda.detail(call.staffClinicId, it) }
+        val detail = call.idParameter()?.takeUnless { call.hiddenFromDemo(agenda, it) }?.let { agenda.detail(call.staffClinicId, it) }
         if (detail == null) call.respondError(HttpStatusCode.NotFound, ErrorCode.APPOINTMENT_NOT_FOUND) else call.respond(detail)
     }
     post("/appointments/{id}/confirm") {
-        val id = call.idParameter() ?: return@post call.respondAgenda(AgendaResult.NotFound)
+        val id = call.visibleId() ?: return@post
         call.respondAgenda(agenda.confirm(call.staffClinicId, id, call.actor()))
     }
     post("/appointments/{id}/decline") {
-        val id = call.idParameter() ?: return@post call.respondAgenda(AgendaResult.NotFound)
+        val id = call.visibleId() ?: return@post
         call.respondAgenda(agenda.decline(call.staffClinicId, id, call.receive<DeclineRequest>(), call.actor()))
     }
     post("/appointments/{id}/reschedule") {
-        val id = call.idParameter() ?: return@post call.respondAgenda(AgendaResult.NotFound)
+        val id = call.visibleId() ?: return@post
         call.respondAgenda(agenda.reschedule(call.staffClinicId, id, call.receive<RescheduleRequest>(), call.actor()))
     }
     post("/appointments/{id}/attendance") {
-        val id = call.idParameter() ?: return@post call.respondAgenda(AgendaResult.NotFound)
+        val id = call.visibleId() ?: return@post
         call.respondAgenda(agenda.markAttendance(call.staffClinicId, id, call.receive<AttendanceRequest>().attended, call.actor()))
     }
     post("/appointments/{id}/attendance/undo") {
-        val id = call.idParameter() ?: return@post call.respondAgenda(AgendaResult.NotFound)
+        val id = call.visibleId() ?: return@post
         call.respondAgenda(agenda.undoAttendance(call.staffClinicId, id, call.actor()))
     }
     get("/professionals/{id}/free-days") {

@@ -9,6 +9,7 @@ import grupotp.medcall.common.staff.CreateStaffUserRequest
 import grupotp.medcall.server.plugin.MEDCALL_ADMIN
 import grupotp.medcall.server.plugin.staffRoute
 import grupotp.medcall.server.repository.AuditRepository
+import grupotp.medcall.server.security.isDemoEmail
 import grupotp.medcall.server.service.AdminService
 import grupotp.medcall.server.service.KpiService
 import grupotp.medcall.server.service.StaffService
@@ -80,7 +81,7 @@ fun Application.configureAdminController() {
             get("/clinics/{id}/users") {
                 val id = call.idParameter() ?: return@get call.respondError(HttpStatusCode.NotFound, ErrorCode.CLINIC_NOT_FOUND)
                 if (admin.clinic(id) == null) return@get call.respondError(HttpStatusCode.NotFound, ErrorCode.CLINIC_NOT_FOUND)
-                call.respond(staffService.clinicTeam(id))
+                call.respond(staffService.clinicTeam(id).filter { !call.staff.demo || isDemoEmail(it.email) })
             }
             post("/clinics/{id}/users") {
                 val id = call.idParameter() ?: return@post call.respondError(HttpStatusCode.NotFound, ErrorCode.CLINIC_NOT_FOUND)
@@ -88,7 +89,7 @@ fun Application.configureAdminController() {
                 call.respondResult(staffService.createClinicUser(call.staff, id, call.receive<CreateStaffUserRequest>()), ErrorCode.USER_NOT_FOUND, created = true)
             }
             get("/users") {
-                call.respond(staffService.allClinicStaff())
+                call.respond(staffService.allClinicStaff().filter { !call.staff.demo || isDemoEmail(it.email) })
             }
             post("/users/{id}/reset-password") {
                 val id = call.idParameter() ?: return@post call.respondError(HttpStatusCode.NotFound, ErrorCode.USER_NOT_FOUND)
@@ -115,7 +116,7 @@ fun Application.configureAdminController() {
                 call.respondResult(admin.updateProfessional(call.staff, id, call.receive<SaveProfessionalRequest>()), ErrorCode.PROFESSIONAL_NOT_FOUND)
             }
             get("/audit") {
-                call.respond(audit.list(clinicId = call.intQuery("clinicId"), limit = 200))
+                call.respond(audit.list(clinicId = call.intQuery("clinicId"), limit = 200, demoActorsOnly = call.staff.demo))
             }
         }
     }

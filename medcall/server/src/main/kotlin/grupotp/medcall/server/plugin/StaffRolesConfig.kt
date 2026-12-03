@@ -4,6 +4,9 @@ import grupotp.medcall.common.api.ErrorCode
 import grupotp.medcall.common.staff.StaffRole
 import grupotp.medcall.server.controller.respondError
 import grupotp.medcall.server.security.StaffPrincipal
+import grupotp.medcall.server.security.demoMayCall
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
@@ -21,8 +24,9 @@ class StaffRolesConfig {
 
 
 /**
- * Refuses, after authentication, a staff member whose role is not allowed (403 FORBIDDEN), or who
- * still has a temporary password (403 PASSWORD_CHANGE_REQUIRED).
+ * Refuses, after authentication, a staff member whose role is not allowed (403 FORBIDDEN), who
+ * still has a temporary password (403 PASSWORD_CHANGE_REQUIRED), or a demo account outside what
+ * the public demonstration may do (403 DEMO_READ_ONLY).
  */
 private val StaffRoles = createRouteScopedPlugin("StaffRoles", ::StaffRolesConfig) {
     val roles = pluginConfig.roles
@@ -33,6 +37,10 @@ private val StaffRoles = createRouteScopedPlugin("StaffRoles", ::StaffRolesConfi
             principal.role !in roles -> call.respondError(HttpStatusCode.Forbidden, ErrorCode.FORBIDDEN)
             principal.mustChangePassword && !allowTemporaryPassword ->
                 call.respondError(HttpStatusCode.Forbidden, ErrorCode.PASSWORD_CHANGE_REQUIRED)
+            // A demo account still on a temporary password may set its first one; after that, no change.
+            principal.demo && !(principal.mustChangePassword && call.request.path() == "/api/v1/staff/auth/password") &&
+                !demoMayCall(call.request.httpMethod, call.request.path()) ->
+                call.respondError(HttpStatusCode.Forbidden, ErrorCode.DEMO_READ_ONLY)
         }
     }
 }

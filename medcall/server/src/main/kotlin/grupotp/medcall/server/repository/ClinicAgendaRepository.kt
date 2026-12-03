@@ -24,6 +24,7 @@ import grupotp.medcall.server.database.table.UsersTable
 import grupotp.medcall.server.database.wireName
 import grupotp.medcall.server.database.wireValue
 import grupotp.medcall.server.domain.Slot
+import grupotp.medcall.server.security.DEMO_EMAIL_DOMAIN
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.v1.core.JoinType
@@ -35,6 +36,7 @@ import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
@@ -88,6 +90,23 @@ class ClinicAgendaRepository(
             .orderBy(AppointmentsTable.date to SortOrder.ASC, AppointmentsTable.time to SortOrder.ASC, ProfessionalsTable.name to SortOrder.ASC)
             .toList()
         toAppointments(rows)
+    }
+
+    /** The ids among [ids], of [clinicId], whose patient is a fictitious one of the public demonstration. */
+    fun demoPatientAppointments(clinicId: Int, ids: Collection<Int>): Set<Int> {
+        if (ids.isEmpty()) return emptySet()
+        return transaction(database) {
+            ids.distinct().chunked(500).flatMap { chunk ->
+                AppointmentsTable.innerJoin(ProfessionalsTable).innerJoin(UsersTable)
+                    .select(AppointmentsTable.id)
+                    .where {
+                        (AppointmentsTable.id inList chunk) and
+                            (ProfessionalsTable.clinic eq clinicId) and
+                            (UsersTable.email like "%$DEMO_EMAIL_DOMAIN")
+                    }
+                    .map { it[AppointmentsTable.id].value }
+            }.toSet()
+        }
     }
 
     /** Pending appointments of the clinic that have not started yet. */
