@@ -283,6 +283,63 @@ class StaffPortalRouteTest {
         }
     }
 
+    @Test
+    fun demoAccountsOnlySeeFictitiousPatientsAndChangeNoAccount() = staffTest {
+        // Arrange: demo staff of Clínica Boa Vista, a fictitious patient and a real one booked there.
+        val medcall = signIn(ADMIN_EMAIL, ADMIN_PASSWORD)
+        val clinics = json.decodeFromString<List<ManagedClinic>>(client.get("/api/v1/admin/clinics") { bearerAuth(medcall) }.bodyAsText())
+        val boaVista = clinics.first { it.name == "Clínica Boa Vista" }
+        val stamp = System.nanoTime()
+        val demoAdmin = activeUser(medcall, boaVista, StaffRole.ClinicAdmin, "admin.teste$stamp@demo.medcall.dev")
+        val demoReception = activeUser(medcall, boaVista, StaffRole.Receptionist, "recepcao.teste$stamp@demo.medcall.dev")
+        val realAdmin = activeUser(medcall, boaVista, StaffRole.ClinicAdmin)
+        val fictitious = book(registerPatient("Paciente Fictício", email = "paciente.teste$stamp@demo.medcall.dev"), "Neurologia", 0)
+        val real = book(registerPatient("Maria Paciente Real", "(81) 98888-1234"), "Neurologia", 1)
+        val days = "from=${fictitious.date}&to=${real.date}"
+
+        // Act
+        val seenByDemo = json.decodeFromString<List<ClinicAppointment>>(
+            client.get("/api/v1/clinic/appointments?$days") { bearerAuth(demoReception) }.bodyAsText(),
+        )
+        val seenByRealAdmin = json.decodeFromString<List<ClinicAppointment>>(
+            client.get("/api/v1/clinic/appointments?$days") { bearerAuth(realAdmin) }.bodyAsText(),
+        )
+        val realDetail = client.get("/api/v1/clinic/appointments/${real.id}") { bearerAuth(demoReception) }
+        val realConfirm = client.post("/api/v1/clinic/appointments/${real.id}/confirm") { bearerAuth(demoReception) }
+        val fictitiousConfirm = client.post("/api/v1/clinic/appointments/${fictitious.id}/confirm") { bearerAuth(demoReception) }
+        val passwordChange = client.post("/api/v1/staff/auth/password") {
+            bearerAuth(demoAdmin)
+            jsonBody(ChangeStaffPasswordRequest(SecretString("senha-definitiva"), SecretString("trancar-o-proximo")))
+        }
+        val newUser = client.post("/api/v1/clinic/users") {
+            bearerAuth(demoAdmin)
+            jsonBody(CreateStaffUserRequest("Invasor", "invasor@email.com", StaffRole.ClinicAdmin))
+        }
+        val team = json.decodeFromString<List<StaffUser>>(client.get("/api/v1/clinic/users") { bearerAuth(demoAdmin) }.bodyAsText())
+        val webhooks = client.get("/api/v1/clinic/webhooks") { bearerAuth(demoAdmin) }
+        val export = client.get("/api/v1/clinic/export/appointments.csv") { bearerAuth(demoAdmin) }
+        val kpis = client.get("/api/v1/clinic/kpis") { bearerAuth(demoAdmin) }
+        val sneaky = client.get("/api/v1/clinic/appointments/../webhooks") { bearerAuth(demoAdmin) }
+        val logout = client.post("/api/v1/staff/auth/logout") { bearerAuth(demoReception) }
+
+        // Assert
+        assertTrue(seenByDemo.any { it.id == fictitious.id })
+        assertTrue(seenByDemo.none { it.id == real.id || it.patientName.contains("Real") })
+        assertTrue(seenByRealAdmin.any { it.id == real.id }, "the real admin still sees every patient")
+        assertEquals(HttpStatusCode.NotFound, realDetail.status)
+        assertEquals(HttpStatusCode.NotFound, realConfirm.status)
+        assertEquals(AppointmentStatus.Confirmed, json.decodeFromString<ClinicAppointment>(fictitiousConfirm.bodyAsText()).status)
+        assertEquals(HttpStatusCode.Forbidden, passwordChange.status)
+        assertEquals(ErrorCode.DEMO_READ_ONLY, error(passwordChange).code)
+        assertEquals(ErrorCode.DEMO_READ_ONLY, error(newUser).code)
+        assertTrue(team.isNotEmpty() && team.all { it.email.endsWith("@demo.medcall.dev") })
+        assertEquals(ErrorCode.DEMO_READ_ONLY, error(webhooks).code)
+        assertEquals(ErrorCode.DEMO_READ_ONLY, error(export).code)
+        assertEquals(HttpStatusCode.OK, kpis.status)
+        assertTrue(sneaky.status != HttpStatusCode.OK, "a dot segment must not reach the webhooks")
+        assertEquals(HttpStatusCode.OK, logout.status)
+    }
+
     // --- helpers ---
 
     private fun staffTest(extra: ApplicationConfig? = null, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
@@ -315,10 +372,15 @@ class StaffPortalRouteTest {
         return json.decodeFromString(response.bodyAsText())
     }
 
-    private suspend fun ApplicationTestBuilder.createUser(token: String, path: String, role: StaffRole): Pair<StaffUser, SecretString> {
+    private suspend fun ApplicationTestBuilder.createUser(
+        token: String,
+        path: String,
+        role: StaffRole,
+        email: String = "staff.${System.nanoTime()}@clinica.test",
+    ): Pair<StaffUser, SecretString> {
         val response = client.post(path) {
             bearerAuth(token)
-            jsonBody(CreateStaffUserRequest("Pessoa ${role.name}", "staff.${System.nanoTime()}@clinica.test", role))
+            jsonBody(CreateStaffUserRequest("Pessoa ${role.name}", email, role))
         }
         assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
         val created = json.decodeFromString<StaffUserWithPassword>(response.bodyAsText())
@@ -326,8 +388,13 @@ class StaffPortalRouteTest {
     }
 
     /** A clinic account that already changed its temporary password. */
-    private suspend fun ApplicationTestBuilder.activeUser(medcall: String, clinic: ManagedClinic, role: StaffRole): String {
-        val (user, temporary) = createUser(medcall, "/api/v1/admin/clinics/${clinic.id}/users", role)
+    private suspend fun ApplicationTestBuilder.activeUser(
+        medcall: String,
+        clinic: ManagedClinic,
+        role: StaffRole,
+        email: String = "staff.${System.nanoTime()}@clinica.test",
+    ): String {
+        val (user, temporary) = createUser(medcall, "/api/v1/admin/clinics/${clinic.id}/users", role, email)
         val token = signIn(user.email, temporary.value)
         client.post("/api/v1/staff/auth/password") {
             bearerAuth(token)
@@ -339,13 +406,14 @@ class StaffPortalRouteTest {
     private suspend fun ApplicationTestBuilder.registerPatient(
         name: String = "Paciente do Portal",
         phone: String = "(81) 99999-0000",
+        email: String = "portal.${System.nanoTime()}@email.com",
     ): AuthenticatedAccount {
         val response = client.post("/api/v1/auth/register") {
             jsonBody(
                 RegisterAccountRequest(
                     fullName = name,
                     socialName = "",
-                    email = "portal.${System.nanoTime()}@email.com",
+                    email = email,
                     password = SecretString("segredo"),
                     primaryPhone = Phone.parse(phone),
                     primaryPhoneWhatsapp = false,

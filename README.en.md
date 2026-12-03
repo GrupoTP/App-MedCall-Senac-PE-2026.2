@@ -31,12 +31,18 @@ All rights reserved. Use of this code is limited to Polyana Fontes and Thayná B
 
 </div>
 
-## Test account
+## Test accounts
 
-This account exists on the [live app](https://medcall.grupotp.polyclub.com.br). It does not hold real patient data.
+All of them exist on the live app and hold no real data.
 
-- E-mail: `teste@medcall.grupotp.polyclub.com.br`
-- Password: `MedCall2026`
+| Where to sign in | Role | User | Password |
+|---|---|---|---|
+| [Patient app](https://medcall.grupotp.polyclub.com.br) | Patient | `teste@medcall.grupotp.polyclub.com.br` | `MedCall2026` |
+| [System admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | MedCall team (Control Panel) | `medcall@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Administrator of Clínica Boa Vista | `admin.boavista@demo.medcall.dev` | `medcall-demo` |
+| [Clinic admin panel](https://medcall.grupotp.polyclub.com.br/admin/) | Reception of Clínica Boa Vista | `recepcao.boavista@demo.medcall.dev` | `medcall-demo` |
+
+The `@demo.medcall.dev` accounts are demo accounts that anyone can use. They show every panel and can use the agenda, but only with the fictitious patients. Passwords, users, clinics, professionals, specialties, integrations and the CSV export are blocked. So nobody locks the account for the next visitor or sees a real person's data. The rule is in `medcall/server/src/main/kotlin/grupotp/medcall/server/security/DemoAccess.kt`.
 
 ## What it is for
 

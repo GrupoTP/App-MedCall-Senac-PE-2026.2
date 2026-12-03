@@ -63,6 +63,9 @@ class ClinicAgendaService(
 
     fun find(clinicId: Int, id: Int): ClinicAppointment? = agenda.findAppointment(clinicId, id)
 
+    /** Which of [ids] belong to fictitious patients: all a demo account may see or change. */
+    fun demoAppointments(clinicId: Int, ids: Collection<Int>): Set<Int> = agenda.demoPatientAppointments(clinicId, ids)
+
     fun confirm(clinicId: Int, id: Int, actor: Actor): AgendaResult = act(clinicId, id) { row ->
         if (row.status != AppointmentStatus.Pending) {
             return@act invalid()

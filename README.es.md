@@ -31,12 +31,18 @@ Todos los derechos reservados. El uso de este código queda limitado a Polyana F
 
 </div>
 
-## Cuenta de prueba
+## Cuentas de prueba
 
-Esta cuenta existe en el [sistema en línea](https://medcall.grupotp.polyclub.com.br). No guarda datos reales de un paciente.
+Todas existen en el sistema en línea y no guardan datos reales.
 
-- Correo: `teste@medcall.grupotp.polyclub.com.br`
-- Contraseña: `MedCall2026`
+| Dónde entrar | Papel | Usuario | Contraseña |
+|---|---|---|---|
+| [App del paciente](https://medcall.grupotp.polyclub.com.br) | Paciente | `teste@medcall.grupotp.polyclub.com.br` | `MedCall2026` |
+| [Panel de administración del sistema](https://medcall.grupotp.polyclub.com.br/admin/) | Equipo MedCall (Panel de Control) | `medcall@demo.medcall.dev` | `medcall-demo` |
+| [Panel de administración de la clínica](https://medcall.grupotp.polyclub.com.br/admin/) | Administrador de la Clínica Boa Vista | `admin.boavista@demo.medcall.dev` | `medcall-demo` |
+| [Panel de administración de la clínica](https://medcall.grupotp.polyclub.com.br/admin/) | Recepción de la Clínica Boa Vista | `recepcao.boavista@demo.medcall.dev` | `medcall-demo` |
+
+Las cuentas `@demo.medcall.dev` son de demostración y cualquier persona puede usarlas. Muestran todos los paneles y usan la agenda, pero solo con los pacientes ficticios. Contraseña, usuarios, clínicas, profesionales, especialidades, integraciones y la exportación en CSV quedan bloqueados. Así nadie bloquea la cuenta para el siguiente visitante ni ve datos de una persona real. La regla está en `medcall/server/src/main/kotlin/grupotp/medcall/server/security/DemoAccess.kt`.
 
 ## Para qué sirve
 

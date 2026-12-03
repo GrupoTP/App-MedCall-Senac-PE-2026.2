@@ -1,5 +1,6 @@
 package grupotp.medcall.server.service
 
+import grupotp.medcall.server.security.isDemoEmail
 import grupotp.medcall.common.api.ErrorCode
 import grupotp.medcall.common.security.SecretString
 import grupotp.medcall.common.staff.ChangeStaffPasswordRequest
@@ -59,6 +60,7 @@ class StaffService(
             clinicId = stored.user.clinicId,
             fullName = stored.user.fullName,
             mustChangePassword = stored.user.mustChangePassword,
+            demo = isDemoEmail(stored.user.email),
         )
     }
 

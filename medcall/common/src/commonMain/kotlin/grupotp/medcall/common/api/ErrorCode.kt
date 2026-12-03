@@ -39,6 +39,7 @@ enum class ErrorCode {
 
     // Staff portals (clinic portal and MedCall panel)
     FORBIDDEN,
+    DEMO_READ_ONLY,
     PASSWORD_CHANGE_REQUIRED,
     APPOINTMENT_CHANGED,
     APPOINTMENT_TRANSITION_INVALID,
