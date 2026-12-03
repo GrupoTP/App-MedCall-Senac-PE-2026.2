@@ -232,6 +232,7 @@ Testes:
 
 ```bash
 ./gradlew :common:allTests :server:test :client:app:jsNodeTest :client:worker:jsNodeTest
+node ../scripts/run-checks.mjs   # versão e hash do widget, hash da CDN, e-mail sem senha
 ```
 
 ## Equipe

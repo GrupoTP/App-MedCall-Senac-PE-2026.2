@@ -7,6 +7,7 @@ const roots = [
   "medcall/server/build",
   "medcall/client/app/build",
   "medcall/client/worker/build",
+  "build/check-results",
 ];
 
 function walk(dir, found) {
@@ -40,6 +41,8 @@ let tests = 0;
 let failures = 0;
 let errors = 0;
 let skipped = 0;
+let checks = 0;
+let checkFailures = 0;
 const broken = [];
 for (const path of reports) {
   const xml = readFileSync(path, "utf8");
@@ -50,12 +53,17 @@ for (const path of reports) {
   failures += read("failures");
   errors += read("errors");
   skipped += read("skipped");
+  if (path.includes("check-results")) {
+    checks += read("tests");
+    checkFailures += read("failures") + read("errors");
+  }
   broken.push(...namedFailures(xml));
 }
 
 function namedFailures(xml) {
   const found = [];
-  const cases = xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g);
+  // Attribute values may hold an unescaped ">" inside the quotes.
+  const cases = xml.matchAll(/<testcase\b((?:[^>"]|"[^"]*")*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g);
   for (const match of cases) {
     const body = match[2] ?? "";
     if (!body.includes("<failure") && !body.includes("<error")) continue;
@@ -99,6 +107,7 @@ const shown = reports.length > 0 ? String(tests) : "sem relatório";
 const failShown = reports.length > 0 ? String(failures) : "sem relatório";
 const errorShown = reports.length > 0 ? String(errors) : "sem relatório";
 const skipShown = reports.length > 0 ? String(skipped) : "sem relatório";
+const checkShown = (none) => (checks > 0 ? `${checks} (${checkFailures} com falha)` : none);
 
 const run = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
@@ -124,8 +133,9 @@ const pages = [
 | Falhas | ${failShown} |
 | Erros | ${errorShown} |
 | Ignorados | ${skipShown} |
+| Das execuções, verificações de configuração | ${checkShown("sem relatório")} |
 
-Os números saem dos relatórios XML do Gradle, nas pastas de \`common\`, \`server\`, \`client/app\` e \`client/worker\`. Os testes de \`common\` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: ${run}. Commit: \`${sha}\`. Quando há falha, o nome do teste fica em TESTES.md.`,
+Os números saem dos relatórios XML do Gradle, nas pastas de \`common\`, \`server\`, \`client/app\` e \`client/worker\`, e do relatório de \`node scripts/run-checks.mjs\`, que roda cada \`scripts/verify-*.mjs\` (mesma versão e mesmo hash do widget em todas as plataformas, hash igual ao da CDN, caixa de e-mail sem senha). Os testes de \`common\` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: ${run}. Commit: \`${sha}\`. Quando há falha, o nome do teste fica em TESTES.md.`,
   },
   {
     file: "README.en.md",
@@ -138,8 +148,9 @@ Os números saem dos relatórios XML do Gradle, nas pastas de \`common\`, \`serv
 | Failures | ${failShown} |
 | Errors | ${errorShown} |
 | Skipped | ${skipShown} |
+| Of the runs, configuration checks | ${checkShown("no report")} |
 
-The numbers come from the Gradle XML reports under \`common\`, \`server\`, \`client/app\`, and \`client/worker\`. \`common\` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: ${run}. Commit: \`${sha}\`. A failed test is named in TESTES.md.`,
+The numbers come from the Gradle XML reports under \`common\`, \`server\`, \`client/app\`, and \`client/worker\`, and from the report of \`node scripts/run-checks.mjs\`, which runs each \`scripts/verify-*.mjs\` (same widget version and hash on every platform, hash equal to the CDN file, mailbox without a password). \`common\` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: ${run}. Commit: \`${sha}\`. A failed test is named in TESTES.md.`,
   },
   {
     file: "README.es.md",
@@ -152,8 +163,9 @@ The numbers come from the Gradle XML reports under \`common\`, \`server\`, \`cli
 | Fallos | ${failShown} |
 | Errores | ${errorShown} |
 | Omitidas | ${skipShown} |
+| De las ejecutadas, verificaciones de configuración | ${checkShown("sin informe")} |
 
-Los números salen de los informes XML de Gradle, en las carpetas de \`common\`, \`server\`, \`client/app\` y \`client/worker\`. Las pruebas de \`common\` entran dos veces cuando corren en la JVM y en JavaScript. El workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) escribe esta tabla y una línea en [TESTES.md](TESTES.md) después de cada ejecución en main, con o sin fallos. Registro: ${run}. Commit: \`${sha}\`. Si hay un fallo, el nombre de la prueba queda en TESTES.md.`,
+Los números salen de los informes XML de Gradle, en las carpetas de \`common\`, \`server\`, \`client/app\` y \`client/worker\`, y del informe de \`node scripts/run-checks.mjs\`, que ejecuta cada \`scripts/verify-*.mjs\` (misma versión y mismo hash del widget en todas las plataformas, hash igual al de la CDN, buzón sin contraseña). Las pruebas de \`common\` entran dos veces cuando corren en la JVM y en JavaScript. El workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) escribe esta tabla y una línea en [TESTES.md](TESTES.md) después de cada ejecución en main, con o sin fallos. Registro: ${run}. Commit: \`${sha}\`. Si hay un fallo, el nombre de la prueba queda en TESTES.md.`,
   },
 ];
 
