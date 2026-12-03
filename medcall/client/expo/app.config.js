@@ -10,9 +10,16 @@ const accessabilityWidgetVersion = fs
   .readFileSync(path.join(__dirname, "../accessability-widget.version"), "utf8")
   .trim();
 const accessabilityWidgetUrl =
-  "https://cdn.jsdelivr.net/gh/thaynabds/accessability-widget@" +
+  "https://cdn.jsdelivr.net/npm/@thaynabds/accessability-widget@" +
   accessabilityWidgetVersion +
   "/src/accessability-widget.js";
+// SRI hash of that file. If the CDN ever serves different bytes, the WebView refuses to run them.
+const accessabilityWidgetIntegrity = fs
+  .readFileSync(path.join(__dirname, "../accessability-widget.integrity"), "utf8")
+  .trim();
+if (!/^sha384-[A-Za-z0-9+/]{64}$/.test(accessabilityWidgetIntegrity)) {
+  throw new Error("accessability-widget.integrity must hold one sha384 SRI hash");
+}
 
 module.exports = () => ({
   name: "MedCall",
@@ -81,5 +88,6 @@ module.exports = () => ({
     apiBaseUrl: process.env.API_BASE_URL || "",
     accessabilityWidgetVersion,
     accessabilityWidgetUrl,
+    accessabilityWidgetIntegrity,
   },
 });

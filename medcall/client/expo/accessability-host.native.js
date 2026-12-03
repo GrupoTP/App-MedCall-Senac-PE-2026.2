@@ -3,7 +3,10 @@ import { StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 import Constants from "expo-constants";
 
-const widgetDocument = (url) => `<!DOCTYPE html>
+// Only a sha384 hash goes into the integrity attribute, so the config cannot inject markup.
+const SRI = /^sha384-[A-Za-z0-9+/]{64}$/;
+
+const widgetDocument = (url, integrity) => `<!DOCTYPE html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,7 +16,7 @@ const widgetDocument = (url) => `<!DOCTYPE html>
     </style>
   </head>
   <body>
-    <script src="${url}"></script>
+    <script src="${url}" integrity="${integrity}" crossorigin="anonymous"></script>
     <script>
       new MutationObserver(function () {
         var panel = document.getElementById("a11y-panel");
@@ -29,8 +32,9 @@ const widgetDocument = (url) => `<!DOCTYPE html>
 export function wrapWithAccessAbility(App) {
   return function AccessAbilityRoot() {
     const url = Constants.expoConfig?.extra?.accessabilityWidgetUrl;
+    const integrity = Constants.expoConfig?.extra?.accessabilityWidgetIntegrity;
     const [open, setOpen] = useState(false);
-    if (!url) {
+    if (!url || typeof integrity !== "string" || !SRI.test(integrity)) {
       return React.createElement(App, null);
     }
     return React.createElement(
@@ -39,7 +43,7 @@ export function wrapWithAccessAbility(App) {
       React.createElement(App, null),
       React.createElement(WebView, {
         originWhitelist: ["*"],
-        source: { html: widgetDocument(url), baseUrl: "https://cdn.jsdelivr.net/" },
+        source: { html: widgetDocument(url, integrity), baseUrl: "https://cdn.jsdelivr.net/" },
         // react-native-webview wraps the WebView in a container with flex: 1. The position goes on
         // that container; otherwise it takes half of the screen next to the app.
         style: styles.transparent,
