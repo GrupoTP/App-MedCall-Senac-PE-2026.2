@@ -120,7 +120,7 @@ Last run on 3 December 2026, with the command in [Run](#run).
 | Skipped | 2 |
 | Of the runs, configuration checks | 4 (0 com falha) |
 
-The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`, and from the report of `node scripts/run-checks.mjs`, which runs each `scripts/verify-*.mjs` (same widget version and hash on every platform, hash equal to the CDN file, mailbox without a password). `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47178846500. Commit: `b67403b70728d74adacaebe787591217ea0f3222`. A failed test is named in TESTES.md.
+The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`, and from the report of `node scripts/run-checks.mjs`, which runs each `scripts/verify-*.mjs` (same widget version and hash on every platform, hash equal to the CDN file, mailbox without a password). `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47183003106. Commit: `d4e6f2b495f72881744a4a63d6d1260944e9cac9`. A failed test is named in TESTES.md.
 <!-- test-results:end -->
 
 ## What this repository contains
