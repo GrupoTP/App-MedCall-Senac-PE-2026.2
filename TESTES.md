@@ -2,7 +2,7 @@
 
 Cada execução na main acrescenta uma linha. A tabela do README mostra a mais recente. Os XML ficam no artefato `test-reports` da mesma execução. O commit é o `GITHUB_SHA` que disparou o workflow.
 
-O comando da suíte é `bash ./gradlew :common:allTests :server:test :client:app:jsNodeTest :client:worker:jsNodeTest --continue`, no diretório `medcall`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O passo que confere a mesma versão do widget na web, no Android e no iOS não entra nesta contagem. O resultado dele está no log da mesma execução.
+O comando da suíte é `bash ./gradlew :common:allTests :server:test :client:app:jsNodeTest :client:worker:jsNodeTest --continue`, no diretório `medcall`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. Desde 3 de dezembro de 2026 a contagem inclui também `node scripts/run-checks.mjs`, que roda cada `scripts/verify-*.mjs` como um caso de teste: mesma versão e mesmo hash do widget na web, no Android e no iOS, hash igual ao arquivo da CDN e caixa de e-mail sem senha no manifesto.
 
 | Quando | Onde | Commit | Executados | Falhas | Erros | Ignorados |
 |---|---|---|---:|---:|---:|---:|
