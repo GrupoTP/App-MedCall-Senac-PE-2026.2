@@ -100,7 +100,7 @@ The device has no separate expiry. The server ends the session after `SESSION_ID
 ## Tests run
 
 <!-- test-results:start -->
-Last run on 29 November 2026, with the command in [Run](#run).
+Last run on 3 December 2026, with the command in [Run](#run).
 
 | Result | Count |
 |---|---|
@@ -109,7 +109,7 @@ Last run on 29 November 2026, with the command in [Run](#run).
 | Errors | 0 |
 | Skipped | 2 |
 
-The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`. `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46307171814. Commit: `2b073af34af14aa874ad34ee89fd60004096c6b4`. A failed test is named in TESTES.md.
+The numbers come from the Gradle XML reports under `common`, `server`, `client/app`, and `client/worker`. `common` tests are counted twice when they run on the JVM and on JavaScript. The [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) workflow writes this table and a row in [TESTES.md](TESTES.md) after every run on main, whether it passes or fails. Record: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47028240114. Commit: `63588bde2e5b27b3c4f801c9fdc535375de157a2`. A failed test is named in TESTES.md.
 <!-- test-results:end -->
 
 ## What this repository contains

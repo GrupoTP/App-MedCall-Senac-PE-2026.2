@@ -100,7 +100,7 @@ Não há prazo separado no aparelho. O servidor encerra a sessão depois de `SES
 ## Testes executados
 
 <!-- test-results:start -->
-Última execução em 29 de novembro de 2026, com o comando da seção [Como executar](#como-executar).
+Última execução em 3 de dezembro de 2026, com o comando da seção [Como executar](#como-executar).
 
 | Resultado | Quantidade |
 |---|---|
@@ -109,7 +109,7 @@ Não há prazo separado no aparelho. O servidor encerra a sessão depois de `SES
 | Erros | 0 |
 | Ignorados | 2 |
 
-Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/46307171814. Commit: `2b073af34af14aa874ad34ee89fd60004096c6b4`. Quando há falha, o nome do teste fica em TESTES.md.
+Os números saem dos relatórios XML do Gradle, nas pastas de `common`, `server`, `client/app` e `client/worker`. Os testes de `common` entram duas vezes quando rodam na JVM e no JavaScript. O workflow [Tests](https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/workflows/tests.yml) grava esta tabela e uma linha em [TESTES.md](TESTES.md) depois de cada execução na main, com ou sem falha. Registro: https://github.com/GrupoTP/App-MedCall-Senac-PE-2026.2/actions/runs/47028240114. Commit: `63588bde2e5b27b3c4f801c9fdc535375de157a2`. Quando há falha, o nome do teste fica em TESTES.md.
 <!-- test-results:end -->
 
 ## O que está neste repositório
