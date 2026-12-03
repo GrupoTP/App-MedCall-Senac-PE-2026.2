@@ -87,8 +87,12 @@ O portal abre em `http://localhost:8082`. Link do Painel de ADM do Sistema e do 
 | `medcall@demo.medcall.dev` | `medcall-demo` | Equipe MedCall |
 | `admin.boavista@demo.medcall.dev` | `medcall-demo` | Administrador da Clínica Boa Vista |
 | `recepcao.boavista@demo.medcall.dev` | `medcall-demo` | Recepcionista da Clínica Boa Vista |
+| `admin.derby@demo.medcall.dev` | `medcall-demo` | Administrador da Policlínica Derby |
+| `recepcao.derby@demo.medcall.dev` | `medcall-demo` | Recepcionista da Policlínica Derby |
+| `admin.manaus@demo.medcall.dev` | `medcall-demo` | Administrador da Teleconsulta Manaus |
+| `recepcao.manaus@demo.medcall.dev` | `medcall-demo` | Recepcionista da Teleconsulta Manaus |
 
-Há contas iguais para `derby` e `manaus`. Em produção, o portal é servido pela imagem web em `/admin/`.
+No aplicativo do paciente, a conta de teste é `teste@medcall.grupotp.polyclub.com.br` com a senha `MedCall2026`. As contas `@demo.medcall.dev` só veem pacientes fictícios e não mudam senha, usuários, clínicas nem integrações (`server/src/main/kotlin/grupotp/medcall/server/security/DemoAccess.kt`). Em produção, o portal é servido pela imagem web em `/admin/`.
 
 O endereço da API dos portais não fica no bundle: ele vem do `admin/config.js`, lido em tempo de execução. Com `apiBaseUrl` vazio, os portais chamam a própria origem, e o Ingress leva `/api` ao servidor. Para a API em outro host, há dois caminhos:
 

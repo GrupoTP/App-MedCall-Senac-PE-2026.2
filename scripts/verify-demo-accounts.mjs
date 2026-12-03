@@ -12,6 +12,10 @@ const accounts = [
   ["medcall@demo.medcall.dev", "medcall-demo"],
   ["admin.boavista@demo.medcall.dev", "medcall-demo"],
   ["recepcao.boavista@demo.medcall.dev", "medcall-demo"],
+  ["admin.derby@demo.medcall.dev", "medcall-demo"],
+  ["recepcao.derby@demo.medcall.dev", "medcall-demo"],
+  ["admin.manaus@demo.medcall.dev", "medcall-demo"],
+  ["recepcao.manaus@demo.medcall.dev", "medcall-demo"],
 ];
 const readmes = {
   "README.md": "## Contas para teste",
@@ -46,6 +50,14 @@ if (!access.includes('const val DEMO_EMAIL_DOMAIN = "@demo.medcall.dev"')) probl
 const seed = read("medcall/server/src/main/kotlin/grupotp/medcall/server/database/DemoSeed.kt");
 if (!seed.includes('"medcall@demo.medcall.dev"') || !seed.includes('"admin.$slug@demo.medcall.dev"') || !seed.includes('"recepcao.$slug@demo.medcall.dev"')) {
   problems.push("DemoSeed.kt does not create the published staff accounts");
+}
+
+// The module README lists the same accounts.
+const moduleReadme = read("medcall/README.md");
+for (const [user, password] of accounts) {
+  if (!moduleReadme.split("\n").some((line) => line.includes(`\`${user}\``) && line.includes(`\`${password}\``))) {
+    problems.push(`medcall/README.md: ${user}`);
+  }
 }
 
 if (problems.length > 0) {
